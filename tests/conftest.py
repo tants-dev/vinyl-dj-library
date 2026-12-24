@@ -5,6 +5,13 @@ from sqlmodel import Session, SQLModel, create_engine
 
 from api.main import app
 from db.session import get_session
+from sync import covers
+
+
+@pytest.fixture(autouse=True)
+def _isolated_covers(monkeypatch, tmp_path):
+    """Keep tests away from the real covers folder, in both directions."""
+    monkeypatch.setattr(covers, "COVERS_DIR", tmp_path / "covers")
 
 
 @pytest.fixture(name="session")

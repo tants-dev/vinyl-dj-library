@@ -193,3 +193,15 @@ Every stored BPM/key value keeps a `source` field (`beatport` / `getsongbpm` / `
 **Why:** Larger changes, starting with the planned UI redesign, benefit from a written proposal and task list before code is touched. But OpenSpec also keeps its own specs, which overlap with the existing docs. Without a stated split there would be two sets of plans to keep in sync, and stale docs are already the failure `CLAUDE.md` guards against.
 
 **Implications:** Finishing an OpenSpec change still means updating the four docs in the same turn, before the change is archived. Small fixes skip OpenSpec. The `openspec` CLI is a globally installed Node tool used only for development: the app gains no runtime dependency, and ADR-002's "no Node build step" still holds.
+
+---
+
+## ADR-015: Covers are saved as files named by release id
+
+**Status:** Accepted (2026-12-24)
+
+**Decision:** A Discogs sync saves each record's cover to `covers/<release id>.jpg`, a gitignored folder served by the app. The file's presence is the only record that it was saved; there is no database column. Pages use the local file when there is one, and the Discogs URL otherwise.
+
+**Why:** Search already works offline, but every cover was loaded from Discogs, so a sleeve-led library would be a row of blanks without a connection. Storing images in SQLite was the alternative, and would bloat the one file that gets copied by hand for backups. A "saved" column could fall out of step with the folder, and would need a migration to say what the folder already says.
+
+**Implications:** A cover is downloaded when its file is missing or its URL has changed since the last sync. The outdated file is deleted before the download, because the new URL is stored whether or not the download works, and a leftover file would never be retried. A failed cover never fails the sync. The first sync after this change takes a little longer, as it fetches every cover. Deleting `covers/` is safe: the next sync refills it.

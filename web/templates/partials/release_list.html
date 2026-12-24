@@ -3,8 +3,9 @@
 {% else %}
   {% for r in releases %}
     <a class="result-row" href="/release/{{ r.id }}" style="text-decoration:none;color:inherit;">
-      {% if r.cover_image_url %}
-        <img src="{{ r.cover_image_url }}" alt="">
+      {% set cover = cover_src(r.id, r.cover_image_url) %}
+      {% if cover %}
+        <img src="{{ cover }}" alt="">
       {% endif %}
       <div class="result-meta">
         <div class="track-title">{{ r.artists }} &mdash; {{ r.title }}</div>

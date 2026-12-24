@@ -13,6 +13,8 @@ Contract confirmed against the live API:
 - Rate limit is 60 req/min authenticated (X-Discogs-Ratelimit headers
   confirm this); a fixed delay between requests keeps us safely under it
   without needing to parse those headers.
+- Covers come from a separate image host, one download per new or changed
+  cover (see sync/covers.py). The token is never sent there.
 """
 
 import os
@@ -24,6 +26,7 @@ import httpx
 from sqlmodel import Session, select
 
 from db.models import Release, Track
+from sync.covers import save_cover
 
 DISCOGS_API_BASE = "https://api.discogs.com"
 USER_AGENT = "vinyl-dj-library/0.1"
@@ -192,7 +195,10 @@ def sync_collection(session: Session) -> int:
         time.sleep(REQUEST_DELAY_SECONDS)
 
         detail = resp.json()
-        _upsert_release(session, detail, date_added)
+        known = session.get(Release, release_id)
+        previous_cover_url = known.cover_image_url if known else None
+        release = _upsert_release(session, detail, date_added)
+        save_cover(release_id, release.cover_image_url, previous_cover_url)
         _upsert_tracks(session, release_id, detail.get("tracklist") or [])
 
     session.commit()

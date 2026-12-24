@@ -54,6 +54,7 @@ Two distinct workflows, deliberately decoupled:
 - Pulls the user's collection folder(s) via `GET /users/{username}/collection/folders/{folder_id}/releases`.
 - For each release, fetches full release detail (tracklist, artists, label, catalog number, year, genre/style, cover art URL).
 - Upserts into the `releases` and `tracks` tables, keyed by Discogs release ID.
+- Saves each new or changed cover to `covers/` (`sync/covers.py`), so pages show it offline. A failed cover never fails the sync, and is retried on the next one ([ADR-015](DECISIONS.md#adr-015-covers-are-saved-as-files-named-by-release-id)).
 - Respects Discogs rate limit (60 req/min authenticated) with simple throttling/backoff.
 - Idempotent — safe to re-run; only changed records are touched.
 
@@ -174,6 +175,7 @@ vinyl-dj-library/
     routes/
   sync/
     discogs_sync.py
+    covers.py
   enrich/
     pipeline.py
     sources/
@@ -188,6 +190,7 @@ vinyl-dj-library/
     templates/
     static/
   vinyl_library.db      -- gitignored, local data
+  covers/               -- gitignored, saved cover images
   .env                  -- gitignored, API keys/tokens
   pyproject.toml
 ```

@@ -3,7 +3,7 @@ import pytest
 from sqlmodel import select
 
 from db.models import BpmKeyData, Release, Track
-from sync import discogs_sync
+from sync import covers, discogs_sync
 from sync.discogs_sync import _join_artist_credits, sync_collection
 
 
@@ -67,6 +67,14 @@ def _credentials(monkeypatch):
     monkeypatch.setenv("DISCOGS_TOKEN", "fake-token")
     monkeypatch.setenv("DISCOGS_USERNAME", "fake-user")
     monkeypatch.setenv("DISCOGS_COLLECTION_FOLDER_ID", "0")
+
+
+@pytest.fixture(autouse=True)
+def cover_calls(monkeypatch):
+    """Covers have their own tests; here, just record what sync asks for."""
+    calls = []
+    monkeypatch.setattr(discogs_sync, "save_cover", lambda *args: calls.append(args))
+    return calls
 
 
 def test_missing_credentials_raises_clear_error(session, monkeypatch):
@@ -186,6 +194,35 @@ def test_resyncing_updates_changed_release_fields_in_place(session, monkeypatch)
     assert session.get(Release, 123).title == "New Title"
 
     assert len(session.exec(select(Release).where(Release.id == 123)).all()) == 1
+
+
+def test_sync_saves_covers_and_passes_on_the_previous_url(
+    session, monkeypatch, cover_calls
+):
+    url = "https://example.com/cover.jpg"
+    for _ in range(2):
+        responses = iter([_collection_page([123]), _release_detail(123)])
+        monkeypatch.setattr(httpx, "get", lambda *a, **k: next(responses))
+        sync_collection(session)
+
+    assert cover_calls == [(123, url, None), (123, url, url)]
+
+
+def test_failed_cover_does_not_stop_the_sync(session, monkeypatch):
+    monkeypatch.setattr(discogs_sync, "save_cover", covers.save_cover)
+
+    def fake_get(url, **kwargs):
+        if "example.com" in url:
+            raise httpx.ConnectError("no route")
+        if "collection/folders" in url:
+            return _collection_page([1, 2])
+        return _release_detail(int(url.rsplit("/", 1)[-1]))
+
+    monkeypatch.setattr(httpx, "get", fake_get)
+
+    assert sync_collection(session) == 2
+    assert session.get(Release, 1).title == "Strobe"
+    assert session.get(Release, 2).title == "Strobe"
 
 
 def test_sync_raises_on_http_error(session, monkeypatch):

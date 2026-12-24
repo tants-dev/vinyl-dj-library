@@ -6,6 +6,7 @@ venv/
 .env
 *.db
 *.db.bak*
+/covers/
 *.sqlite
 *.sqlite3
 .DS_Store

@@ -11,6 +11,7 @@ from fastapi.templating import Jinja2Templates
 from db.session import init_db
 from api.routes.search import SORT_OPTIONS
 from enrich.camelot import KEY_OPTIONS
+from sync.covers import COVERS_DIR, cover_src
 from api.routes import (
     analyze,
     conflicts,
@@ -44,7 +45,10 @@ app.state.templates.env.globals["startup_ts"] = int(time.time())
 # in as a global rather than being threaded through each route context.
 app.state.templates.env.globals["key_options"] = KEY_OPTIONS
 app.state.templates.env.globals["sort_options"] = SORT_OPTIONS
+app.state.templates.env.globals["cover_src"] = cover_src
 app.mount("/static", StaticFiles(directory=str(WEB_DIR / "static")), name="static")
+COVERS_DIR.mkdir(exist_ok=True)
+app.mount("/covers", StaticFiles(directory=str(COVERS_DIR)), name="covers")
 
 app.include_router(vinyl.router)
 app.include_router(conflicts.router)

@@ -15,8 +15,9 @@
   {% endif %}
 
   <div class="release-header">
-    {% if release.cover_image_url %}
-    <img src="{{ release.cover_image_url }}" class="release-cover-art" alt="">
+    {% set cover = cover_src(release.id, release.cover_image_url) %}
+    {% if cover %}
+    <img src="{{ cover }}" class="release-cover-art" alt="">
     {% endif %}
     <div class="release-header-text">
       <h1>{{ release.title }} &mdash; {{ release.artists }}</h1>

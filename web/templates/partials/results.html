@@ -8,8 +8,9 @@
   {% for r in results %}
     {# A row, not a single link: the deck buttons can't sit inside an anchor. #}
     <div class="result-row">
-      {% if r.cover_image_url %}
-        <a href="/track/{{ r.track_id }}" class="result-cover"><img src="{{ r.cover_image_url }}" alt=""></a>
+      {% set cover = cover_src(r.release_id, r.cover_image_url) %}
+      {% if cover %}
+        <a href="/track/{{ r.track_id }}" class="result-cover"><img src="{{ cover }}" alt=""></a>
       {% endif %}
       <a href="/track/{{ r.track_id }}" class="result-meta">
         <div class="track-title">{{ r.position }} &middot; {{ r.title }}</div>

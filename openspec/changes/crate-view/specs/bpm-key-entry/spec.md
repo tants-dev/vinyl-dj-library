@@ -59,3 +59,7 @@ The system SHALL show where a BPM or key came from on the release page and in th
 #### Scenario: Value entered by hand
 - **WHEN** a track with a hand-entered BPM is shown on its release page
 - **THEN** the BPM is marked as entered by hand
+
+#### Scenario: Detected key corrected by hand
+- **WHEN** a clip is analysed, the user changes the key but not the BPM, and saves
+- **THEN** the key is marked as entered by hand and the BPM as analysed

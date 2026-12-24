@@ -85,8 +85,9 @@
         </div>
 
         <a class="deck-release" href="/release/{{ d.release.id }}">
-          {% if d.cover_image_url %}
-            <img src="{{ d.cover_image_url }}" alt="">
+          {% set cover = cover_src(d.release.id, d.cover_image_url) %}
+          {% if cover %}
+            <img src="{{ cover }}" alt="">
           {% endif %}
           <span>{{ d.release_title }}</span>
         </a>

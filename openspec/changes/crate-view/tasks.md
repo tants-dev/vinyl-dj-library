@@ -11,19 +11,20 @@ The app stays usable after every group. "Checked in the browser" means the runni
 
 ## 2. Local covers
 
-- [ ] 2.1 Add a cover download helper that saves to a gitignored `covers/` folder by release id; verify with tests using fixture responses for success, HTTP error and timeout
-- [ ] 2.2 Call it from the Discogs sync when a cover is missing or its URL has changed; verify with tests that unchanged covers are skipped and one failure doesn't stop the sync
-- [ ] 2.3 Serve `covers/`, and use the local file wherever a cover is shown, falling back to the Discogs URL; verify with tests for both cases
-- [ ] 2.4 Update ROADMAP, both ARCHITECTURE docs and add an ADR for storing covers as files; verify the full test suite passes
-- [ ] 2.5 Run a real sync, with the user's agreement; verify that `covers/` holds a file for each record and that covers show with the network off
+- [x] 2.1 Add a cover download helper that saves to a gitignored `covers/` folder by release id; verify with tests using fixture responses for success, HTTP error and timeout
+- [x] 2.2 Call it from the Discogs sync when a cover is missing or its URL has changed; verify with tests that unchanged covers are skipped and one failure doesn't stop the sync
+- [x] 2.3 Serve `covers/`, and use the local file wherever a cover is shown, falling back to the Discogs URL; verify with tests for both cases
+- [x] 2.4 Update ROADMAP, both ARCHITECTURE docs and add an ADR for storing covers as files; verify the full test suite passes
+- [x] 2.5 Run a real sync, with the user's agreement; verify that `covers/` holds a file for each record and that covers show with the network off
 
 ## 3. New look
 
 - [ ] 3.1 Define colours, type sizes and spacing as CSS variables and apply them to shared elements (buttons, fields, links, focus); verify text contrast is at least 4.5:1
 - [ ] 3.2 Rebuild the navigation in `base.html` with the current page marked, and move Sync, Enrich, Quit and last-synced into a menu; verify with tests for the current-page marker and in the browser that sync progress shows after the menu closes
 - [ ] 3.3 Hide BPM/key edit fields until requested, with a cancel, and turn source badges into quiet text; verify with updated release and track tests
-- [ ] 3.4 Apply the look to Decks, Analyse, release, conflicts, home and Track ID without changing their layout; verify each page in the browser and that the accent appears only where the spec allows
-- [ ] 3.5 Update ARCHITECTURE_CURRENT and ARCHITECTURE_TARGET; verify the full test suite passes
+- [ ] 3.4 Let a save label BPM and key separately, so a value corrected by hand after a clip analysis is stored as `manual` while an untouched one stays `local_analysis`; verify with endpoint tests for each combination and in the browser from the Analyse page
+- [ ] 3.5 Apply the look to Decks, Analyse, release, conflicts, home and Track ID without changing their layout; verify each page in the browser and that the accent appears only where the spec allows
+- [ ] 3.6 Update ARCHITECTURE_CURRENT and ARCHITECTURE_TARGET; verify the full test suite passes
 
 ## 4. The crate
 
