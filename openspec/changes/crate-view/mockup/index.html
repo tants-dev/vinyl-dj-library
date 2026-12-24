@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crate mockup</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #161616;
+  --raised: #232323;
+  --line: #373737;
+  --text: #f1f1ef;
+  --soft: #b4b4b1;
+  --dim: #979794;
+  --lamp: #ffd166;            /* live, selected, current page. Nothing else. */
+  --sleeve: min(360px, calc(100vh - 398px));
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.35 -apple-system, system-ui, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+::selection { background: var(--lamp); color: #161616; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+svg { display: block; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.btn, .field {
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: transparent;
+  padding: 0 12px;
+}
+.btn:hover, .field:hover { border-color: #6a6a68; }
+.btn:active { background: var(--line); }
+
+/* Navigation */
+header { display: flex; align-items: center; gap: 28px; padding: 10px 40px 6px; }
+header a { color: var(--soft); text-decoration: none; padding: 6px 0; border-bottom: 2px solid transparent; }
+header a:hover { color: var(--text); }
+header a[aria-current] { color: var(--text); font-weight: 600; border-color: var(--lamp); }
+.more { margin-left: auto; position: relative; }
+.more summary { list-style: none; cursor: pointer; color: var(--soft); padding: 6px 0; }
+.more summary::-webkit-details-marker { display: none; }
+.more summary:hover { color: var(--text); }
+.menu {
+  position: absolute; right: 0; top: 38px; z-index: 20; width: 250px;
+  background: var(--raised); border: 1px solid var(--line); border-radius: 8px;
+  padding: 8px; box-shadow: 0 14px 34px rgb(0 0 0 / .5);
+}
+.menu button { display: block; width: 100%; text-align: left; border: 0; border-radius: 4px; background: none; padding: 9px 10px; }
+.menu button:hover { background: var(--line); }
+.menu p { margin: 6px 10px 4px; font-size: 13px; color: var(--soft); }
+
+/* Finding a record */
+.find { display: flex; gap: 10px; align-items: center; padding: 6px 40px 0; }
+.search { position: relative; flex: 1 1 280px; }
+.search input { width: 100%; padding-right: 40px; background: var(--raised); }
+.search kbd { position: absolute; right: 10px; top: 7px; }
+.search input:focus + kbd { visibility: hidden; }
+input::placeholder { color: var(--dim); opacity: 1; }
+input[type=number] { appearance: textfield; -moz-appearance: textfield; }
+input::-webkit-inner-spin-button { appearance: none; }
+kbd { font: inherit; font-size: 13px; line-height: 20px; color: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; }
+.range { display: flex; align-items: center; gap: 8px; color: var(--soft); }
+.range input { width: 58px; padding: 0 8px; text-align: center; color: var(--text); }
+#sort { width: 158px !important; }
+select.field { width: 126px; background: var(--bg); padding: 0 8px; }
+
+/* Pick lists */
+.pick { position: relative; }
+.pick > button { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 126px; color: var(--soft); }
+.pick > button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick > button.on { color: var(--text); border-color: var(--soft); font-weight: 600; }
+.panel {
+  position: absolute; top: 42px; right: 0; z-index: 30; width: 290px; padding: 8px;
+  background: var(--raised); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 14px 34px rgb(0 0 0 / .5);
+}
+.panel[hidden] { display: none; }
+.panel > input { width: 100%; background: var(--bg); }
+.opts { max-height: min(340px, calc(100vh - 260px)); overflow-y: auto; margin-top: 6px; scrollbar-color: #5a5a58 transparent; }
+.opts label { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 4px; cursor: pointer; }
+.opts label:hover, .opts label:focus-within { background: var(--line); }
+.opts input { width: 17px; height: 17px; margin: 0; flex: none; accent-color: #f1f1ef; }
+.opts span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.opts small { font-size: 14px; color: var(--soft); }
+.opts p { margin: 10px 8px; color: var(--soft); }
+.foot { display: flex; justify-content: space-between; border-top: 1px solid var(--line); margin-top: 6px; padding-top: 8px; }
+.foot .btn { height: 32px; }
+
+/* Crate */
+main {
+  display: grid;
+  grid-template-columns: 384px minmax(0, 1fr);
+  gap: 56px;
+  padding: 16px 40px 12px;
+  min-height: 0;
+}
+.crate { display: flex; flex-direction: column; align-items: center; min-height: 0; }
+.stack { position: relative; width: var(--sleeve); height: var(--sleeve); margin-top: 58px; perspective: 1100px; flex: none; }
+.sleeve {
+  position: absolute; inset: 0; overflow: hidden; border-radius: 2px;
+  background: #4a4844; transform-origin: 50% 100%;
+  box-shadow: 0 -2px 7px rgb(0 0 0 / .6), inset 0 1px 0 rgb(255 255 255 / .28);
+  transition: transform 190ms cubic-bezier(.16,1,.3,1), opacity 150ms, filter 190ms;
+}
+.sleeve img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sleeve .plain { position: absolute; inset: 0; padding: 24px; display: flex; flex-direction: column; gap: 4px; }
+.plain b { font-size: 24px; line-height: 1.15; }
+.plain span:last-child { margin-top: auto; }
+.held .sleeve { transition: none; }
+.about { min-width: 0; flex: 1; text-align: center; }
+.about h1 { margin: 0; font-size: 21px; line-height: 1.2; font-weight: 650; text-wrap: balance; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.about p { margin: 2px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.about .small { color: var(--soft); font-size: 14px; }
+.flip { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 14px; }
+.flip .btn { width: 44px; height: 44px; flex: none; padding: 0; display: grid; place-items: center; color: var(--text); }
+.flip .btn:disabled { opacity: .35; cursor: default; }
+
+/* Tracks */
+.tracks { min-height: 0; display: flex; flex-direction: column; }
+.sides { display: flex; gap: 6px; margin-bottom: 8px; }
+.sides button { border: 1px solid var(--line); background: none; border-radius: 5px; height: 34px; padding: 0 14px; color: var(--soft); }
+.sides button[aria-pressed=true] { background: var(--text); border-color: var(--text); color: #161616; font-weight: 600; }
+.list { overflow-y: auto; min-height: 0; padding: 2px; scrollbar-color: var(--line) transparent; }
+.list h2 { font-size: 15px; font-weight: 600; color: var(--soft); margin: 14px 12px 4px; }
+.list h2:first-child { margin-top: 0; }
+.row {
+  display: grid; align-items: center; column-gap: 14px; min-height: 46px;
+  grid-template-columns: 22px minmax(0,1fr) 66px 44px 66px 118px;
+  padding: 0 8px 0 12px; border: 1px solid transparent; border-radius: 6px; cursor: default;
+}
+.row:hover { background: #1d1d1d; }
+.row.sel { background: var(--raised); border-color: var(--lamp); }
+.num { color: var(--soft); }
+.name { min-width: 0; line-height: 1.2; }
+.name > * { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.name strong { font-weight: 550; font-size: 17px; }
+.name small { color: var(--dim); font-size: 13px; }
+.bpm { font-size: 31px; font-weight: 700; line-height: 1; text-align: right; letter-spacing: -.01em; }
+.key { font-size: 19px; font-weight: 550; }
+.pitch { text-align: right; color: var(--soft); }
+.none { color: var(--dim); }
+.far .bpm, .far .key, .far .name strong, .far .pitch { color: var(--dim); font-weight: 450; }
+.quiet .name strong, .quiet .bpm, .quiet .key { color: var(--dim); font-weight: 450; }
+.hit .name strong { font-weight: 750; }
+.acts { display: flex; gap: 5px; justify-content: flex-end; }
+.acts .btn { height: 34px; width: 34px; padding: 0; display: grid; place-items: center; font-weight: 600; }
+.acts .edit { border-color: transparent; color: var(--soft); }
+.analyse { grid-column: 3 / 4; }
+.analyse .btn { height: 32px; padding: 0 9px; font-size: 14px; margin-left: -14px; }
+.form { grid-column: 3 / 7; display: flex; gap: 6px; justify-content: flex-end; }
+.form .field { height: 34px; padding: 0 8px; }
+.form input { width: 72px; } .form select.field { width: 78px; }
+.form .btn { height: 34px; }
+.err { grid-column: 2 / 7; margin: 0 0 8px; text-align: right; font-size: 14px; }
+.nothing { margin: auto; text-align: center; color: var(--soft); }
+.nothing p { font-size: 19px; color: var(--text); }
+
+/* Decks strip */
+footer { display: grid; grid-template-columns: 1fr 190px 1fr; border-top: 1px solid var(--line); background: #1c1c1c; }
+.deck { display: flex; align-items: center; gap: 14px; padding: 11px 40px; min-width: 0; height: 82px; }
+.deck:last-child { flex-direction: row-reverse; text-align: right; }
+.thumb { width: 56px; height: 56px; object-fit: cover; border-radius: 2px; background: var(--line); flex: none; }
+.what { min-width: 0; flex: 1; }
+.what > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.what strong { display: block; font-weight: 600; }
+.tag { font-size: 14px; color: var(--soft); display: flex; gap: 8px; align-items: center; height: 24px; }
+.deck:last-child .tag { justify-content: flex-end; }
+.tag b { background: var(--lamp); color: #161616; border-radius: 3px; padding: 0 7px; font-weight: 700; }
+.tag button { border: 0; padding: 0; background: none; color: var(--soft); text-decoration: underline; text-underline-offset: 3px; }
+.tag button:hover { color: var(--text); }
+.deck .big { font-size: 38px; font-weight: 700; line-height: 1; }
+.deck .facts { min-width: 66px; text-align: right; line-height: 1.2; }
+.deck:last-child .facts { text-align: left; }
+.facts > * { display: block; }
+.facts .fader { font-size: 19px; font-weight: 650; }
+.facts .fader.out { color: var(--dim); font-weight: 450; }
+.gap { text-align: center; align-self: center; color: var(--soft); font-size: 14px; }
+.gap strong { display: block; font-size: 24px; line-height: 1.1; color: var(--text); }
+.gap button { border: 0; background: none; padding: 2px 6px; color: var(--soft); text-decoration: underline; text-underline-offset: 3px; }
+.gap button:hover { color: var(--text); }
+
+.toast {
+  position: fixed; left: 50%; bottom: 98px; transform: translateX(-50%);
+  background: var(--text); color: #161616; border-radius: 6px; padding: 9px 16px; font-weight: 550;
+  visibility: hidden; opacity: 0; transition: opacity 150ms, visibility 150ms;
+}
+.toast.on { visibility: visible; opacity: 1; }
+
+@media (max-width: 1120px) {
+  main { grid-template-columns: 300px minmax(0,1fr); gap: 32px; }
+  :root { --sleeve: min(290px, calc(100vh - 398px)); }
+  .find { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) { *, .sleeve { transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <a href="#">Home</a><a href="#" aria-current="page">Library</a><a href="#">Decks</a><a href="#">Analyse</a>
+  <details class="more"><summary>Sync and more</summary>
+    <div class="menu">
+      <button>Sync Discogs</button><button>Look up missing BPMs</button><button>Quit</button>
+      <p>Last synced 6 October 2026</p><p id="missing"></p>
+    </div>
+  </details>
+</header>
+
+<section class="find" aria-label="Find a record">
+  <div class="search">
+    <input class="field" id="q" type="search" placeholder="Artist, title, label or catalogue number" aria-label="Search the crate" autocomplete="off"><kbd>/</kbd>
+  </div>
+  <div class="range">BPM
+    <input class="field" id="min" type="number" placeholder="from" aria-label="Lowest BPM"> to
+    <input class="field" id="max" type="number" placeholder="to" aria-label="Highest BPM">
+  </div>
+  <div class="pick" data-pick="genre"></div>
+  <div class="pick" data-pick="artist"></div>
+  <div class="pick" data-pick="year"></div>
+  <select class="field" id="sort" aria-label="Order"><option value="new">Recently added</option><option value="artist">Artist A-Z</option><option value="year">Release date</option></select>
+  <button class="btn" id="clear">Clear</button>
+</section>
+
+<main id="main"></main>
+<footer id="strip"></footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="data.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const KEYS = Array.from({length: 12}, (_, i) => [`${i+1}A`, `${i+1}B`]).flat();
+const icon = d => `<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const LEFT = icon("M12.5 4 6.5 10l6 6"), RIGHT = icon("m7.5 4 6 6-6 6"), PEN = icon("M4 16l.8-3.4L13.4 4l2.6 2.6-8.6 8.6L4 16z");
+const REACH = 8, LONG = 8;
+
+RECORDS.forEach((r, i) => { r.order = i; r.tr.forEach(t => t.rec = r); });
+const TRACKS = new Map(RECORDS.flatMap(r => r.tr).map(t => [t.id, t]));
+
+let crate = [], at = 0, sel = 0, editing = null, error = "", live = 1;
+const decks = {1: null, 2: null};
+
+const front = () => crate[at];
+const has = (text, q) => String(text ?? "").toLowerCase().includes(q);
+const filtering = () => $("#q").value.trim() || $("#min").value || $("#max").value;
+
+function hit(t) {
+  const q = $("#q").value.trim().toLowerCase(), lo = +$("#min").value, hi = +$("#max").value, r = t.rec;
+  if (q && ![t.t, t.a, r.t, r.a, r.l, r.c].some(x => has(x, q))) return false;
+  if ((lo || hi) && !t.b) return false;
+  return !(lo && t.b < lo) && !(hi && t.b > hi);
+}
+
+/* Pick lists. Several ticks in one list mean "any of these"; separate lists
+   combine. Each list only offers what the other filters leave possible. */
+const PICKS = {
+  genre: {name: "Genre", of: r => (r.g || "").split(", ").filter(Boolean)},
+  artist: {name: "Artist", of: r => [r.a]},
+  year: {name: "Year", of: r => r.y ? [String(r.y)] : []}
+};
+const chosen = {genre: new Set(), artist: new Set(), year: new Set()};
+const fits = (r, except) => Object.keys(PICKS).every(k => k === except || !chosen[k].size || PICKS[k].of(r).some(v => chosen[k].has(v))) && r.tr.some(hit);
+
+let pinned = new Set();   /* ticked when the list was opened, so shown first */
+function options(k) {
+  const n = new Map([...chosen[k]].map(v => [v, 0]));
+  RECORDS.filter(r => fits(r, k)).forEach(r => new Set(PICKS[k].of(r)).forEach(v => n.set(v, (n.get(v) || 0) + 1)));
+  return [...n].sort((a, b) => pinned.has(b[0]) - pinned.has(a[0]) || (k === "year" ? b[0] - a[0] : a[0].localeCompare(b[0])));
+}
+function makePicks() {
+  document.querySelectorAll(".pick").forEach(el => {
+    const k = el.dataset.pick, name = PICKS[k].name;
+    el.innerHTML = `<button class="field" aria-expanded="false" aria-label="${name}"><span></span>${icon("m5 8 5 5 5-5")}</button>
+      <div class="panel" hidden><input class="field" type="text" placeholder="Find ${/^[AEIOU]/.test(name) ? "an" : "a"} ${name.toLowerCase()}" aria-label="Find in ${name.toLowerCase()} list" autocomplete="off"><div class="opts" role="group" aria-label="${name}"></div><div class="foot"><button class="btn" data-none>Untick all</button><button class="btn" data-done>Done</button></div></div>`;
+    const find = el.querySelector(".panel > input");
+    el.querySelector("button").onclick = () => openPick(el.querySelector(".panel").hidden ? k : null);
+    find.oninput = drawPicks;
+    el.querySelector("[data-none]").onclick = () => { chosen[k].clear(); refill(); find.focus(); };
+    el.querySelector("[data-done]").onclick = () => openPick(null);
+    el.querySelector(".opts").onchange = e => { chosen[k][e.target.checked ? "add" : "delete"](e.target.value); refill(); };
+    el.onkeydown = e => {
+      if (e.metaKey || e.ctrlKey || e.altKey || el.querySelector(".panel").hidden) return;
+      const boxes = [...el.querySelectorAll(".opts input")], i = boxes.indexOf(document.activeElement);
+      if (e.key === "Escape") { openPick(null); document.activeElement.blur(); }
+      else if (e.key === "ArrowDown") boxes[Math.min(boxes.length - 1, i + 1)]?.focus();
+      else if (e.key === "ArrowUp") (i > 0 ? boxes[i - 1] : find).focus();
+      else if (e.key === "Enter" && i >= 0) boxes[i].click();
+      else if (e.key === "Enter" && e.target === find) { if (boxes.length) boxes[0].click(); }
+      else return e.stopPropagation();
+      e.preventDefault(); e.stopPropagation();
+    };
+  });
+}
+function openPick(k) {
+  pinned = new Set(k ? chosen[k] : []);
+  document.querySelectorAll(".pick").forEach(el => {
+    const on = el.dataset.pick === k, find = el.querySelector(".panel > input");
+    el.querySelector(".panel").hidden = !on; el.querySelector("button").setAttribute("aria-expanded", on);
+    if (on) { find.value = ""; drawPicks(); find.focus(); }
+  });
+}
+function drawPicks() {
+  document.querySelectorAll(".pick").forEach(el => {
+    const k = el.dataset.pick, set = chosen[k], btn = el.querySelector("button"), box = el.querySelector(".opts");
+    btn.querySelector("span").textContent = set.size > 1 ? `${PICKS[k].name}: ${set.size}` : [...set][0] || PICKS[k].name;
+    btn.classList.toggle("on", set.size > 0);
+    const q = el.querySelector(".panel > input").value.trim().toLowerCase(), list = options(k).filter(([v]) => has(v, q));
+    const focused = box.contains(document.activeElement) ? document.activeElement.value : null, top = box.scrollTop;
+    box.innerHTML = list.map(([v, n]) => `<label title="${esc(v)}"><input type="checkbox" value="${esc(v)}"${set.has(v) ? " checked" : ""}><span>${esc(v)}</span><small>${n}</small></label>`).join("") || "<p>None match your other filters.</p>";
+    box.scrollTop = top;
+    if (focused !== null) [...box.querySelectorAll("input")].find(i => i.value === focused)?.focus();
+  });
+}
+
+function refill() {
+  const s = $("#sort").value;
+  crate = RECORDS.filter(r => fits(r));
+  if (s === "artist") crate.sort((x, z) => x.a.localeCompare(z.a) || x.t.localeCompare(z.t));
+  else if (s === "year") crate.sort((x, z) => (z.y || 0) - (x.y || 0) || x.a.localeCompare(z.a));
+  else crate.sort((x, z) => x.order - z.order);
+  at = 0; pick(); build(); drawPicks();
+}
+
+function pick() {
+  editing = null; error = "";
+  const r = front();
+  sel = r && filtering() ? Math.max(0, r.tr.findIndex(hit)) : 0;
+}
+
+/* The crate */
+function build() {
+  if (!crate.length) {
+    $("#main").innerHTML = `<div class="nothing" style="grid-column:1/-1"><p>Nothing in the crate matches that.</p><button class="btn" onclick="clearAll()">Show every record</button></div>`;
+    return;
+  }
+  $("#main").innerHTML = `
+    <section class="crate" aria-label="Crate">
+      <div class="stack" id="stack"></div>
+      <div class="flip"><button class="btn" id="prev" aria-label="Previous record">${LEFT}</button><div class="about" id="about"></div><button class="btn" id="next" aria-label="Next record">${RIGHT}</button></div>
+    </section><section class="tracks" id="tracks" aria-label="Tracks"></section>`;
+  $("#prev").onclick = () => flip(-1);
+  $("#next").onclick = () => flip(1);
+  $("#stack").onclick = () => flip(1);
+  draw();
+}
+
+function draw() {
+  const r = front(), stack = $("#stack");
+  const want = new Set();
+  for (let i = Math.max(0, at - 1); i < Math.min(crate.length, at + 9); i++) {
+    const x = crate[i], d = i - at; want.add(String(x.id));
+    let el = stack.querySelector(`[data-id="${x.id}"]`);
+    if (!el) {
+      el = document.createElement("div"); el.className = "sleeve"; el.dataset.id = x.id;
+      el.innerHTML = `<div class="plain"><b>${esc(x.t)}</b><span>${esc(x.a)}</span><span>${esc(x.c)}</span></div>${x.img ? `<img alt="" referrerpolicy="no-referrer" src="${esc(x.img)}" onerror="this.remove()">` : ""}`;
+      stack.append(el);
+    }
+    el.style.zIndex = 100 - d;
+    el.style.opacity = d < 0 || d > 5 ? 0 : 1;
+    el.style.filter = d > 0 ? `brightness(${Math.max(.4, .95 - d * .1)})` : "";
+    el.style.transform = d < 0 ? "translateY(46%) rotateX(-62deg)" : `translateY(${-d * 17.5}px) scale(${1 - d * .021})`;
+    el.style.pointerEvents = d < 0 ? "none" : "";
+  }
+  stack.querySelectorAll(".sleeve").forEach(el => want.has(el.dataset.id) || el.remove());
+  $("#about").innerHTML = `<h1>${esc(r.t)}</h1><p>${esc(r.a)}</p><p class="small">${[r.l, r.c, r.y].filter(Boolean).map(esc).join(", ")}</p><p class="small">${at + 1} of ${crate.length}</p>`;
+  $("#prev").disabled = at === 0; $("#next").disabled = at === crate.length - 1;
+  drawTracks();
+}
+
+function flip(n, held) {
+  const to = Math.min(crate.length - 1, Math.max(0, at + n));
+  if (!crate.length || to === at) return;
+  $("#stack").classList.toggle("held", !!held);
+  at = to; pick(); draw();
+}
+
+/* Tracks */
+function pitch(t) {
+  const l = decks[live];
+  return l && l.b && t.b ? (l.b / t.b - 1) * 100 : null;
+}
+const signed = p => (p > 0.049 ? "+" : p < -0.049 ? "\u2212" : "") + Math.abs(p).toFixed(1) + "%";
+
+function drawTracks() {
+  const r = front(), sides = [...new Set(r.tr.map(t => t.s))], one = r.tr.length > LONG && sides.length > 1;
+  const side = r.tr[sel].s, f = filtering();
+  let html = "";
+  if (one) html += `<div class="sides">${sides.map(s => `<button aria-pressed="${s === side}" onclick="turn('${s}')">Side ${s}</button>`).join("")}</div>`;
+  html += `<div class="list">`;
+  let last = null;
+  r.tr.forEach((t, i) => {
+    if (one && t.s !== side) return;
+    if (!one && t.s && t.s !== last) html += `<h2>Side ${t.s}</h2>`;
+    last = t.s;
+    const p = pitch(t), cls = ["row", i === sel && "sel", p !== null && Math.abs(p) > REACH && "far", f && (hit(t) ? "hit" : "quiet")].filter(Boolean).join(" ");
+    const by = t.a && t.a !== r.a ? `<small>${esc(t.a)}</small>` : "";
+    html += `<div class="${cls}" data-i="${i}"${i === sel ? ' aria-current="true"' : ""}><span class="num">${t.n || ""}</span><span class="name"><strong>${esc(t.t)}</strong>${by}</span>`;
+    if (editing === t.id) {
+      html += `<form class="form"><input class="field" name="b" type="number" step="0.1" aria-label="BPM" placeholder="BPM" value="${t.b ?? ""}"><select class="field" name="k" aria-label="Key"><option value="">Key</option>${KEYS.map(k => `<option${k === t.k ? " selected" : ""}>${k}</option>`).join("")}</select><button class="btn">Save</button><button class="btn" type="button" data-cancel>Cancel</button></form>${error ? `<p class="err" role="alert">${error}</p>` : ""}`;
+    } else {
+      html += t.b ? `<span class="bpm">${Math.round(t.b)}</span>` : `<span class="analyse"><button class="btn" data-analyse>Analyse</button></span>`;
+      html += `<span class="key${t.k ? "" : " none"}">${t.k ? esc(t.k) : t.b ? "no key" : ""}</span><span class="pitch">${p === null ? "" : signed(p)}</span>
+        <span class="acts"><button class="btn edit" data-edit aria-label="Edit BPM and key for ${esc(t.t)}" title="Edit BPM and key">${PEN}</button><button class="btn" data-load="1" aria-label="Load ${esc(t.t)} onto deck 1" title="Load onto deck 1">1</button><button class="btn" data-load="2" aria-label="Load ${esc(t.t)} onto deck 2" title="Load onto deck 2">2</button></span>`;
+    }
+    html += `</div>`;
+  });
+  $("#tracks").innerHTML = html + "</div>";
+  $("#tracks .sel")?.scrollIntoView({block: "nearest"});
+}
+
+function turn(s) { sel = front().tr.findIndex(t => t.s === s); editing = null; drawTracks(); }
+function step(n) {
+  if (!crate.length) return;
+  sel = Math.min(front().tr.length - 1, Math.max(0, sel + n)); editing = null; drawTracks();
+}
+
+document.addEventListener("click", e => {
+  if (e.target.isConnected && !e.target.closest(".pick")) openPick(null);
+  if (!e.target.closest(".more")) $(".more").open = false;
+  const link = e.target.closest("header a, .menu button");
+  if (link) { e.preventDefault(); $(".more").open = false; return say(link.hasAttribute("aria-current") ? "You're already in the library" : "Not part of this mockup"); }
+  const row = e.target.closest(".row"); if (!row) return;
+  const i = +row.dataset.i, t = front().tr[i], b = e.target.closest("button");
+  if (b?.dataset.load) { sel = i; return load(+b.dataset.load); }
+  if (b && "analyse" in b.dataset) return say("Analyse isn't part of this mockup");
+  if (b && "cancel" in b.dataset) { editing = null; error = ""; return drawTracks(); }
+  if (b && "edit" in b.dataset) { sel = i; editing = t.id; error = ""; drawTracks(); return $(".form input").focus(); }
+  if (e.target.closest("form")) return;
+  sel = i; editing = null; drawTracks();
+});
+document.addEventListener("submit", e => {
+  e.preventDefault();
+  const f = new FormData(e.target), t = TRACKS.get(editing);
+  if (!f.get("b") && !f.get("k")) { error = "Enter a BPM, a key, or both."; return drawTracks(); }
+  if (f.get("b")) t.b = +f.get("b");
+  if (f.get("k")) t.k = f.get("k");
+  editing = null; error = ""; drawTracks(); drawStrip(); say(`Saved ${t.t}`);
+});
+
+/* Decks */
+function load(d) {
+  const t = front()?.tr[sel]; if (!t) return;
+  decks[d] = t; drawStrip(); drawTracks(); say(`${t.t} is on deck ${d}`);
+}
+function setLive(d) { live = d; drawStrip(); if (crate.length) drawTracks(); }
+function swap() { [decks[1], decks[2]] = [decks[2], decks[1]]; setLive(3 - live); }
+
+function deck(d) {
+  const t = decks[d];
+  const tag = `<div class="tag">Deck ${d} ${live === d ? "<b>Live</b>" : `<button onclick="setLive(${d})">Make live</button>`}</div>`;
+  if (!t) return `<div class="deck"><div class="what">${tag}<span style="color:var(--soft)">Empty. Pick a track and press ${d}.</span></div></div>`;
+  const p = live === d ? null : pitch(t);
+  const fader = p === null ? "" : `<span class="fader${Math.abs(p) > REACH ? " out" : ""}" title="Pitch change to match deck ${live}">${signed(p)}</span>`;
+  return `<div class="deck">${t.rec.img ? `<img class="thumb" alt="" referrerpolicy="no-referrer" src="${esc(t.rec.img)}">` : ""}<div class="what">${tag}<strong>${esc(t.t)}</strong></div><span class="facts"><span class="key">${esc(t.k)}</span>${fader}</span><span class="big">${t.b ? Math.round(t.b) : "?"}</span></div>`;
+}
+function drawStrip() {
+  const a = decks[1], b = decks[2], both = a?.b && b?.b;
+  $("#strip").innerHTML = deck(1) + `<div class="gap">${both ? `<strong>${Math.abs(a.b - b.b).toFixed(1)}</strong>BPM apart<br>` : ""}${a || b ? `<button onclick="swap()">Swap decks</button>` : ""}</div>` + deck(2);
+}
+
+let timer;
+function say(text) { const el = $("#toast"); el.textContent = text; el.classList.add("on"); clearTimeout(timer); timer = setTimeout(() => el.classList.remove("on"), 1600); }
+
+/* Keys. Ignored while typing, so a 1 in a search never loads a deck. */
+document.addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const el = e.target;
+  if (el.matches?.("input, select, textarea")) {
+    if (e.key === "Escape" || (e.key === "Enter" && !el.closest("form"))) {
+      e.preventDefault(); el.blur();
+      if (el.closest("form")) { editing = null; error = ""; drawTracks(); }
+    }
+    return;
+  }
+  const act = {
+    ArrowRight: () => flip(1, e.repeat), ArrowLeft: () => flip(-1, e.repeat),
+    ArrowDown: () => step(1), ArrowUp: () => step(-1),
+    "1": () => load(1), "2": () => load(2), d: () => setLive(3 - live), D: () => setLive(3 - live),
+    "/": () => { $("#q").focus(); $("#q").select(); }
+  }[e.key];
+  if (act) { e.preventDefault(); act(); }
+});
+
+/* Trackpad: one record per sideways swipe. */
+let travel = 0, rest = 0;
+$("#main").addEventListener("wheel", e => {
+  if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+  e.preventDefault();
+  if (e.timeStamp < rest) return;
+  travel += e.deltaX;
+  if (Math.abs(travel) > 60) { flip(Math.sign(travel)); travel = 0; rest = e.timeStamp + 260; }
+}, {passive: false});
+
+function clearAll() { for (const id of ["q", "min", "max"]) $("#" + id).value = ""; Object.values(chosen).forEach(s => s.clear()); refill(); }
+$("#clear").onclick = clearAll;
+for (const id of ["q", "min", "max"]) $("#" + id).addEventListener("input", refill);
+$("#sort").addEventListener("change", e => { refill(); e.target.blur(); });
+
+makePicks();
+$("#missing").textContent = `${[...TRACKS.values()].filter(t => !t.b).length} tracks have no BPM`;
+
+decks[1] = [...TRACKS.values()].find(t => t.t === "YesLDN") || [...TRACKS.values()].find(t => t.b);
+drawStrip(); refill();
+</script>
+</body>
+</html>
