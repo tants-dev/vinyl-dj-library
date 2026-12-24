@@ -74,6 +74,8 @@
                      it goes as soon as a BPM is saved. #}
                   <a class="btn crate-analyse" href="/tap-bpm?track_id={{ track.id }}" aria-label="Analyse {{ track.title }}">Analyse</a>
                   {% include "partials/bpm_key_cell.html" %}
+                  {# Filled in by crate.js, from the live deck on the strip. #}
+                  <span class="crate-pitch"></span>
                   {% with track_id = track.id %}{% include "partials/deck_buttons.html" %}{% endwith %}
                 </div>
               {% endfor %}

@@ -5,7 +5,9 @@
  */
 (function () {
   var BEHIND = 9; // sleeves kept drawn behind the front one; five show
+  var REACH = 8; // % either way; MAX_PITCH in api/routes/decks.py
   var root = document.getElementById("crate");
+  var strip = document.getElementById("strip");
   var sleeves, abouts, tracklists, stack;
   var at = 0;
   var row = null; // the selected track's row
@@ -96,6 +98,27 @@
     if (row) row.querySelector('[hx-post="/decks/' + deck + '/load"]').click();
   }
 
+  // How far each track's fader has to move to match the live deck. The same sum
+  // as pitch_percent() in api/routes/decks.py; change them together. Done here
+  // so a deck change never has to replace the crate and lose your place.
+  function drawPitches() {
+    var deck = strip.querySelector("[data-live-bpm]");
+    var live = deck ? Number(deck.dataset.liveBpm) : 0;
+    all(".crate-row").forEach(function (track) {
+      var bpm = Number(track.querySelector(".bpm-key").dataset.bpm);
+      var pitch = live && bpm ? (live / bpm - 1) * 100 : null;
+      var shown = Math.round(pitch * 10) / 10;
+      track.querySelector(".crate-pitch").textContent =
+        pitch === null ? "" : (shown < 0 ? "-" : "+") + Math.abs(shown).toFixed(1) + "%";
+      track.classList.toggle("crate-far", pitch !== null && Math.abs(pitch) > REACH);
+    });
+  }
+
+  function switchLive() {
+    var button = strip.querySelector("[data-make-live]");
+    if (button) button.click();
+  }
+
   root.addEventListener("click", function (event) {
     var flipper = event.target.closest("[data-flip]");
     var turner = event.target.closest("[data-turn]");
@@ -126,8 +149,9 @@
       ArrowUp: function () { step(-1); },
       1: function () { if (!event.repeat) load(1); },
       2: function () { if (!event.repeat) load(2); },
+      d: function () { if (!event.repeat) switchLive(); },
       "/": function () { document.querySelector('#controls [name="q"]').select(); },
-    }[event.key];
+    }[event.key === "D" ? "d" : event.key];
     if (!action) return;
     event.preventDefault();
     action();
@@ -184,6 +208,13 @@
     if (button.id === "controls" && !worked) {
       return say("Couldn't update the crate. Check the DJ server is running.");
     }
+    if (button !== strip && strip.contains(button) && !worked) {
+      return say("Couldn't change the decks. Check the DJ server is running.");
+    }
+    if (worked && button.closest("[data-make-live]")) say("Deck " + button.dataset.makeLive + " is live");
+    // Anything else that worked may have changed a deck: a load, a swap, or a
+    // BPM saved for a track that's on one.
+    if (worked && button !== strip && button.id !== "controls") htmx.trigger(document.body, "decks:changed");
     if (!button.hasAttribute("data-deck-load")) return;
     var title = button.closest(".crate-row").querySelector(".crate-name strong").textContent;
     say(worked
@@ -193,7 +224,19 @@
 
   document.body.addEventListener("htmx:afterSwap", function (event) {
     if (event.detail.target === root) start(null);
+    drawPitches();
+  });
+
+  // Most polls bring no news. Leaving the strip alone keeps the focus on its
+  // buttons, and its covers from flickering.
+  var lastStrip = null;
+  document.body.addEventListener("htmx:beforeSwap", function (event) {
+    if (event.detail.target !== strip) return;
+    var fresh = event.detail.xhr.responseText;
+    if (fresh === lastStrip) event.detail.shouldSwap = false;
+    lastStrip = fresh;
   });
 
   start(new URLSearchParams(location.search).get("record"));
+  drawPitches();
 })();

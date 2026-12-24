@@ -69,6 +69,22 @@
   </div>
   <div class="toast" id="toast" role="status"></div>
 {% endblock %}
+{% block after_main %}
+  {# Polls for the same reason the Decks page does: a track loaded in another
+     window turns up here. decks:changed is raised by crate.js, so your own
+     changes don't wait for the poll. #}
+  <footer
+    id="strip"
+    class="strip"
+    aria-label="Decks"
+    hx-get="/decks/strip"
+    hx-trigger="every 2s, decks:changed from:body"
+    hx-sync="this:replace"
+    hx-swap="innerHTML"
+  >
+    {% include "partials/decks_strip.html" %}
+  </footer>
+{% endblock %}
 {% block scripts %}
   <script src="/static/picks.js?v={{ startup_ts }}"></script>
   <script src="/static/crate.js?v={{ startup_ts }}"></script>

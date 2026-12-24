@@ -105,7 +105,8 @@ Goal: the library feels like flipping through a crate, on a laptop beside the de
 - [x] Covers saved locally during sync and used on every page, so they work offline ([ADR-015](DECISIONS.md#adr-015-covers-are-saved-as-files-named-by-release-id)) (2026-12-24).
 - [x] New dark look on every page, simpler navigation, and edit fields hidden until needed (2026-12-24).
 - [x] The crate itself: one sleeve at the front with its tracks beside it, keyboard flipping, and linked pick-list filters ([ADR-016](DECISIONS.md#adr-016-the-library-is-a-crate-sent-whole-and-flipped-in-the-browser)) (2026-12-24).
-- [ ] Decks strip on the crate page, with a live deck and the pitch needed to match it.
+- [x] Decks strip on the crate page, with a live deck and the pitch needed to match it ([ADR-017](DECISIONS.md#adr-017-one-deck-is-live-and-pitch-is-shown-against-it)) (2026-12-24).
+- [ ] Final checks: every page end to end, a fresh design review, and a real session at the decks.
 
 ## Part 1 stretch / future ideas (not committed)
 

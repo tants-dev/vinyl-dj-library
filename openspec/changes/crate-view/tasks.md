@@ -42,12 +42,12 @@ The app stays usable after every group. "Checked in the browser" means the runni
 
 ## 5. Decks strip
 
-- [ ] 5.1 Copy `vinyl_library.db`, then add the `live` column to `deckslot` with an idempotent migration; verify with migration tests for old, current and empty databases
-- [ ] 5.2 Add the switch-live action, and move the live marker when decks are swapped; verify with tests for the default, switching, swapping and empty decks
-- [ ] 5.3 Mark the live deck on the Decks page and add a control to switch it; verify with a test and in the browser
-- [ ] 5.4 Add the strip to the crate, updating by polling and including the pitch the other deck needs to match the live one; verify with tests for loaded, empty and no-BPM decks and for which deck shows the figure, and in two browser windows that the crate keeps its place
-- [ ] 5.5 Show the pitch to match the live deck on each track, dim tracks beyond 8%, and add the `D` key; verify in the browser that 131 against 137 shows +4.6% and that 120 is dimmed
-- [ ] 5.6 Update ROADMAP, both ARCHITECTURE docs and add an ADR for the live deck; verify the full test suite passes
+- [x] 5.1 Copy `vinyl_library.db`, then add the `live` column to `deckslot` with an idempotent migration; verify with migration tests for old, current and empty databases
+- [x] 5.2 Add the switch-live action, and move the live marker when decks are swapped; verify with tests for the default, switching, swapping and empty decks
+- [x] 5.3 Mark the live deck on the Decks page and add a control to switch it; verify with a test and in the browser
+- [x] 5.4 Add the strip to the crate, updating by polling and including the pitch the other deck needs to match the live one; verify with tests for loaded, empty and no-BPM decks and for which deck shows the figure, and in two browser windows that the crate keeps its place
+- [x] 5.5 Show the pitch to match the live deck on each track, dim tracks beyond 8%, and add the `D` key; verify in the browser that 131 against 137 shows +4.6% and that 120 is dimmed
+- [x] 5.6 Update ROADMAP, both ARCHITECTURE docs and add an ADR for the live deck; verify the full test suite passes
 
 ## 6. Final checks
 

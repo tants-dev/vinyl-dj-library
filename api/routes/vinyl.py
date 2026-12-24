@@ -8,6 +8,7 @@ from db.models import Release, Track
 from db.session import get_session
 from api.routes.conflicts import open_conflict_count
 from api.routes.crate import crate_context, crate_filters
+from api.routes.decks import decks_context
 from api.routes.search import DEFAULT_SORT
 
 router = APIRouter()
@@ -45,6 +46,7 @@ def vinyl_index(
             "conflict_count": open_conflict_count(session),
             "default_sort": DEFAULT_SORT,
             **crate_context(session, filters),
+            **decks_context(session),
         },
     )
 

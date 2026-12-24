@@ -1,6 +1,6 @@
 import pytest
 
-from api.routes.decks import pitch_percent, split_position
+from api.routes.decks import live_deck, pitch_percent, pitch_text, split_position
 from db.models import BpmKeyData, DeckSlot, Release, Track
 
 
@@ -233,3 +233,128 @@ def test_search_results_offer_deck_buttons(session, client):
 
     assert 'hx-post="/decks/1/load"' in text
     assert 'hx-post="/decks/2/load"' in text
+
+
+# --- The live deck ---------------------------------------------------------
+
+
+def load(client, deck, track):
+    assert client.post(f"/decks/{deck}/load", json={"track_id": track.id}).status_code == 200
+
+
+def set_bpm(session, track, bpm):
+    session.get(BpmKeyData, track.id).bpm = bpm
+    session.commit()
+
+
+def strip_decks(client):
+    """The strip, cut into (deck 1, middle, deck 2)."""
+    text = client.get("/decks/strip").text
+    first, rest = text.split('class="strip-gap"')
+    middle, second = rest.split('strip-deck-2"')
+    return first, middle, second
+
+
+@pytest.mark.parametrize(
+    "percent, shown", [(4.58, "+4.6%"), (-4.38, "-4.4%"), (0, "+0.0%"), (-0.04, "+0.0%"), (14.17, "+14.2%")]
+)
+def test_pitch_text(percent, shown):
+    assert pitch_text(percent) == shown
+
+
+def test_deck_one_is_live_until_changed(session, client):
+    tracks = seed(session)
+    assert live_deck(session) == 1
+    load(client, 2, tracks[0])
+    assert live_deck(session) == 1
+
+
+def test_switching_the_live_deck(session, client):
+    assert client.post("/decks/2/live").status_code == 200
+    assert live_deck(session) == 2
+    client.post("/decks/2/live")  # choosing it again changes nothing
+    assert live_deck(session) == 2
+    client.post("/decks/1/live")
+    assert live_deck(session) == 1
+    assert client.post("/decks/3/live").status_code == 404
+
+
+def test_loading_and_clearing_leave_the_live_deck_alone(session, client):
+    tracks = seed(session)
+    client.post("/decks/2/live")
+    load(client, 2, tracks[0])
+    client.post("/decks/2/clear")
+    assert live_deck(session) == 2
+
+
+def test_swapping_takes_the_live_marker_along(session, client):
+    tracks = seed(session)
+    load(client, 1, tracks[0])
+    client.post("/decks/swap")
+    assert live_deck(session) == 2
+    assert session.get(DeckSlot, 2).track_id == tracks[0].id
+    client.post("/decks/swap")
+    assert live_deck(session) == 1
+
+
+@pytest.mark.parametrize("page", ["/decks", "/vinyl", "/decks/strip"])
+def test_exactly_one_deck_is_marked_live(session, client, page):
+    for deck in (1, 2):
+        client.post(f"/decks/{deck}/live")
+        text = client.get(page).text
+        assert text.count('class="live-badge"') == 1
+        assert f'hx-post="/decks/{3 - deck}/live"' in text
+        assert f'hx-post="/decks/{deck}/live"' not in text
+
+
+# --- The strip -------------------------------------------------------------
+
+
+def test_the_strip_shows_both_decks_and_the_difference(session, client):
+    tracks = seed(session)
+    set_bpm(session, tracks[0], 137.0)
+    set_bpm(session, tracks[1], 131.0)
+    load(client, 1, tracks[0])
+    load(client, 2, tracks[1])
+
+    first, middle, second = strip_decks(client)
+    assert "Hard One" in first and "137" in first and "8A" in first
+    assert "Other One" in second and "131" in second
+    assert "6.0" in middle
+    # Only the deck that isn't live has anything to move.
+    assert "+4.6%" in second and "strip-pitch" not in first
+    assert 'data-live-bpm="137.0"' in first and "data-live-bpm" not in second
+
+    client.post("/decks/2/live")
+    first, _, second = strip_decks(client)
+    assert "-4.4%" in first and "strip-pitch" not in second
+
+
+def test_a_pitch_out_of_reach_is_dimmed(session, client):
+    tracks = seed(session)
+    set_bpm(session, tracks[0], 137.0)
+    set_bpm(session, tracks[1], 120.0)
+    load(client, 1, tracks[0])
+    load(client, 2, tracks[1])
+    second = strip_decks(client)[2]
+    assert "+14.2%" in second and "strip-far" in second
+
+
+@pytest.mark.parametrize("other", [None, 2], ids=["empty", "no-bpm"])
+@pytest.mark.parametrize("live", [1, 2])
+def test_no_figures_unless_both_decks_have_a_bpm(session, client, other, live):
+    tracks = seed(session)
+    load(client, 1, tracks[0])
+    if other:
+        load(client, 2, tracks[other])
+    client.post(f"/decks/{live}/live")
+
+    text = client.get("/decks/strip").text
+    assert "strip-pitch" not in text and "BPM apart" not in text
+    assert ("data-live-bpm" in text) is (live == 1)
+    assert ("Empty." in text) is (other is None)
+
+
+def test_the_library_renders_the_strip_with_the_page(session, client):
+    load(client, 1, seed(session)[0])
+    assert client.get("/decks/strip").text.strip() in client.get("/vinyl").text

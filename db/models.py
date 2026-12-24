@@ -101,5 +101,10 @@ class DeckSlot(SQLModel, table=True):
     deck: int = Field(primary_key=True, description="1 or 2")
     track_id: Optional[int] = Field(default=None, foreign_key="track.id")
     loaded_at: Optional[str] = None
+    live: bool = Field(
+        default=False,
+        description="Set on the deck you're matching to. Read it through "
+        "live_deck() in api/routes/decks.py: with neither set, deck 1 is live.",
+    )
 
     track: Optional[Track] = Relationship()

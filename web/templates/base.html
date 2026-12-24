@@ -64,6 +64,7 @@
   <main class="page">
     {% block content %}{% endblock %}
   </main>
+  {% block after_main %}{% endblock %}
   <script src="/static/menu.js?v={{ startup_ts }}"></script>
   {% block scripts %}{% endblock %}
   <script src="/static/filters.js?v={{ startup_ts }}"></script>

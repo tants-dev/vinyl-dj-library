@@ -23,6 +23,10 @@ router = APIRouter()
 
 DECKS = (1, 2)
 
+# How far a 1210's pitch fader goes, either way. Mirrored by REACH in
+# web/static/crate.js.
+MAX_PITCH = 8
+
 # "B2" -> side B, track 2. Some positions are a bare side ("A"), and a few
 # releases number straight through without a side at all.
 _POSITION_PATTERN = re.compile(r"^\s*([A-Za-z]+)?\s*(\d+)?")
@@ -48,11 +52,23 @@ def pitch_percent(from_bpm: Optional[float], to_bpm: Optional[float]) -> Optiona
     """How far the pitch fader has to move to take `from_bpm` to `to_bpm`.
 
     The number a 1210's fader is calibrated in, so it's directly actionable:
-    122 against 126 gives +3.3.
+    122 against 126 gives +3.3. web/static/crate.js has the same sum, for each
+    track in the crate against the live deck; change them together.
     """
     if not from_bpm or not to_bpm:
         return None
     return (to_bpm / from_bpm - 1) * 100
+
+
+def pitch_text(percent: float) -> str:
+    """Signed, to one decimal place, and never "-0.0%"."""
+    return f"{round(percent, 1) + 0:+.1f}%"
+
+
+def live_deck(session: Session) -> int:
+    """The deck being matched to. Deck 1 until the user says otherwise."""
+    second = session.get(DeckSlot, 2)
+    return 2 if second and second.live else 1
 
 
 def _deck_view(session: Session, deck: int) -> dict:
@@ -81,8 +97,21 @@ def _deck_view(session: Session, deck: int) -> dict:
 
 def decks_context(session: Session) -> dict:
     left, right = (_deck_view(session, deck) for deck in DECKS)
+    live = live_deck(session)
+    live_bpm = (left if live == 1 else right).get("bpm")
+    for view in (left, right):
+        view["live"] = view["deck"] == live
+        # The live deck is the one being matched to, so it has nothing to move.
+        view["pitch"] = (
+            None if view["live"] else pitch_percent(view.get("bpm"), live_bpm)
+        )
+        view["out_of_reach"] = (
+            view["pitch"] is not None and abs(view["pitch"]) > MAX_PITCH
+        )
     return {
         "decks": [left, right],
+        "live": live,
+        "live_bpm": live_bpm,
         "bpm_delta": (
             abs(left["bpm"] - right["bpm"])
             if left.get("bpm") and right.get("bpm")
@@ -118,6 +147,14 @@ def decks_panel(request: Request, session: Session = Depends(get_session)):
     return _panel(request, session)
 
 
+@router.get("/decks/strip", response_class=HTMLResponse)
+def decks_strip(request: Request, session: Session = Depends(get_session)):
+    """The same decks, as the strip under the crate. Polled by the library."""
+    return request.app.state.templates.TemplateResponse(
+        request, "partials/decks_strip.html", decks_context(session)
+    )
+
+
 @router.post("/decks/{deck}/load", response_class=HTMLResponse)
 def load_deck(
     deck: int,
@@ -149,15 +186,37 @@ def clear_deck(deck: int, request: Request, session: Session = Depends(get_sessi
     return _panel(request, session)
 
 
-@router.post("/decks/swap", response_class=HTMLResponse)
-def swap_decks(request: Request, session: Session = Depends(get_session)):
+def _slots(session: Session) -> dict:
+    """Both slots, made if they've never been used."""
     slots = {slot.deck: slot for slot in session.exec(select(DeckSlot)).all()}
     for deck in DECKS:
         slots.setdefault(deck, DeckSlot(deck=deck))
+    return slots
+
+
+def _set_live(slots: dict, live: int) -> None:
+    for deck, slot in slots.items():
+        slot.live = deck == live
+
+
+@router.post("/decks/{deck}/live", response_class=HTMLResponse)
+def make_live(deck: int, request: Request, session: Session = Depends(get_session)):
+    _check_deck(deck)
+    slots = _slots(session)
+    _set_live(slots, deck)
+    session.add_all(slots.values())
+    session.commit()
+    return _panel(request, session)
+
+
+@router.post("/decks/swap", response_class=HTMLResponse)
+def swap_decks(request: Request, session: Session = Depends(get_session)):
+    slots = _slots(session)
+    # The live marker follows the record that's playing.
+    _set_live(slots, 2 if live_deck(session) == 1 else 1)
 
     slots[1].track_id, slots[2].track_id = slots[2].track_id, slots[1].track_id
     slots[1].loaded_at, slots[2].loaded_at = slots[2].loaded_at, slots[1].loaded_at
-    session.add(slots[1])
-    session.add(slots[2])
+    session.add_all(slots.values())
     session.commit()
     return _panel(request, session)
