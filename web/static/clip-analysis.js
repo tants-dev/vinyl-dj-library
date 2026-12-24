@@ -29,6 +29,10 @@
   let timerInterval = null;
   let elapsed       = 0;
   let currentResult = null;
+  // What the analysis put in the save fields. A field still holding it is
+  // analysed; anything else was entered by hand.
+  let analysedBpm   = null;
+  let analysedKey   = null;
 
   // Read preset track injected by the template when arriving via /tap-bpm?track_id=X
   const presetEl = document.getElementById('clip-preset-track');
@@ -110,7 +114,7 @@
     (btn.closest('.analysing-header, .clip-track-item') || btn).after(saveErrorEl);
   }
   function resetBtn() {
-    recordBtn.textContent = '● Record';
+    recordBtn.textContent = 'Record';
     recordBtn.disabled = false;
     recordBtn.classList.remove('recording');
     timerEl.classList.add('hidden');
@@ -121,6 +125,7 @@
   function syncSaveBpm(bpm) {
     if (saveBpmInput) saveBpmInput.value = Math.round(bpm);
     if (saveSourceEl) saveSourceEl.value = 'local_analysis';
+    analysedBpm = Math.round(bpm);
   }
 
   // --- Recording ----------------------------------------------------------
@@ -147,7 +152,7 @@
     sourceNode.connect(processorNode);
     processorNode.connect(audioCtx.destination);
 
-    recordBtn.textContent = '⏹ Stop';
+    recordBtn.textContent = 'Stop';
     recordBtn.classList.add('recording');
     timerEl.classList.remove('hidden');
     elapsed = 0;
@@ -167,7 +172,7 @@
     if (stream)        { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
     if (audioCtx)      { audioCtx.close(); audioCtx = null; }
 
-    recordBtn.textContent = '▶ Analysing…';
+    recordBtn.textContent = 'Analysing…';
     recordBtn.disabled = true;
     recordBtn.classList.remove('recording');
     timerEl.classList.add('hidden');
@@ -177,6 +182,7 @@
 
   function clearResult() {
     currentResult = null;
+    analysedBpm = analysedKey = null;
     clearSaveError();
     resultEl.classList.add('hidden');
     if (saveBpmInput) saveBpmInput.value = '';
@@ -184,7 +190,7 @@
     if (saveSourceEl) saveSourceEl.value = 'manual';
     searchInput.value = '';
     resultsEl.innerHTML = '';
-    if (presetBtn) { presetBtn.textContent = 'Save'; presetBtn.disabled = false; presetBtn.style.background = ''; }
+    if (presetBtn) { presetBtn.textContent = 'Save'; presetBtn.disabled = false; }
   }
 
   recordBtn.addEventListener('click', function () {
@@ -204,7 +210,9 @@
   if (bpmDisplay) bpmDisplay.addEventListener('input', function () {
     if (currentResult) {
       currentResult.bpm = parseFloat(bpmDisplay.value) || currentResult.bpm;
-      syncSaveBpm(currentResult.bpm);
+      // Typed over, so it's no longer the analysis talking.
+      if (saveBpmInput) saveBpmInput.value = Math.round(currentResult.bpm);
+      if (saveSourceEl) saveSourceEl.value = 'manual';
     }
   });
 
@@ -255,7 +263,8 @@
 
     // Populate shared save section — show Camelot in the key field
     syncSaveBpm(data.bpm);
-    if (saveKeyInput) saveKeyInput.value = data.camelot || data.key || '';
+    analysedKey = data.camelot || data.key || '';
+    if (saveKeyInput) saveKeyInput.value = analysedKey;
 
     searchInput.value = '';
     resultsEl.innerHTML = '';
@@ -282,7 +291,7 @@
 
     resultsEl.innerHTML = '';
     if (!tracks.length) {
-      resultsEl.innerHTML = '<p style="color:var(--muted);font-size:0.85rem;">No tracks found.</p>';
+      resultsEl.innerHTML = '<p>No tracks found.</p>';
       return;
     }
     tracks.forEach(function (track) {
@@ -293,7 +302,7 @@
           '<span>' + esc(track.title) + '</span>' +
           '<small>' + esc(track.artist) + ' — ' + esc(track.release) + '</small>' +
         '</div>' +
-        '<button class="clip-assign-btn" data-id="' + track.id + '">Save</button>';
+        '<button class="clip-assign-btn btn-primary" data-id="' + track.id + '">Save</button>';
       item.querySelector('.clip-assign-btn').addEventListener('click', function () {
         assignToTrack(track.id, this, track);
       });
@@ -303,11 +312,14 @@
 
   async function assignToTrack(trackId, btn, track) {
     const bpm = saveBpmInput ? parseFloat(saveBpmInput.value) : null;
-    const source = saveSourceEl ? saveSourceEl.value : 'manual';
     // The key field is what the user sees, so it is what gets saved: it starts
     // as the detected key and may have been corrected. The server reads any
     // notation, Camelot codes included.
     const key = (saveKeyInput && saveKeyInput.value.trim()) || null;
+
+    const analysed = saveSourceEl && saveSourceEl.value === 'local_analysis';
+    const bpm_source = analysed && bpm === analysedBpm ? 'local_analysis' : 'manual';
+    const key_source = analysedKey && key === analysedKey ? 'local_analysis' : 'manual';
 
     clearSaveError();
     if (!bpm && !key) {
@@ -326,11 +338,10 @@
       const resp = await fetch('/track/' + trackId + '/bpm-key', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bpm, key, source }),
+        body: JSON.stringify({ bpm, key, bpm_source, key_source }),
       });
       if (resp.ok) {
-        btn.textContent = 'Saved ✓';
-        btn.style.background = '#16a34a';
+        btn.textContent = 'Saved';
         return;
       }
       const err = await resp.json().catch(function () { return {}; });

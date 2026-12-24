@@ -1,4 +1,5 @@
-/* Overwrite confirmation and save errors for the BPM/key edit form.
+/* Opening, cancelling, overwrite confirmation and save errors for the BPM/key
+ * edit form.
  *
  * Saves are per-field now — filling in only the key leaves the BPM alone —
  * so a static hx-confirm is wrong: it fires whenever the track holds *any*
@@ -70,6 +71,33 @@
   }
 
   onEditForm("htmx:beforeRequest", clearError);
+
+  // Delegated, because saving replaces the whole cell.
+  function setOpen(form, open) {
+    form.hidden = !open;
+    var button = form.closest(".bpm-key").querySelector(".edit-open");
+    button.hidden = open;
+    if (open) form.querySelector('input[name="bpm"]').select();
+    else button.focus();
+  }
+
+  function cancel(form) {
+    form.reset();
+    clearError(form);
+    setOpen(form, false);
+  }
+
+  document.body.addEventListener("click", function (event) {
+    var button = event.target.closest(".edit-open, .edit-cancel");
+    if (!button) return;
+    if (button.classList.contains("edit-cancel")) cancel(button.closest(".edit-form"));
+    else setOpen(button.closest(".bpm-key").querySelector(".edit-form"), true);
+  });
+
+  document.body.addEventListener("keydown", function (event) {
+    var form = event.target.closest && event.target.closest(".edit-form");
+    if (form && event.key === "Escape") cancel(form);
+  });
 
   onEditForm("htmx:responseError", function (form, event) {
     var detail;

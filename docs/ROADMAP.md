@@ -103,7 +103,7 @@ Goal: the library feels like flipping through a crate, on a laptop beside the de
 
 - [x] BPM/key bug fixes: keys shown without a BPM, corrected keys saved, failed saves explained (2026-12-24).
 - [x] Covers saved locally during sync and used on every page, so they work offline ([ADR-015](DECISIONS.md#adr-015-covers-are-saved-as-files-named-by-release-id)) (2026-12-24).
-- [ ] New dark look on every page, simpler navigation, and edit fields hidden until needed.
+- [x] New dark look on every page, simpler navigation, and edit fields hidden until needed (2026-12-24).
 - [ ] The crate itself: one sleeve at the front with its tracks beside it, keyboard flipping, and linked pick-list filters.
 - [ ] Decks strip on the crate page, with a live deck and the pitch needed to match it.
 

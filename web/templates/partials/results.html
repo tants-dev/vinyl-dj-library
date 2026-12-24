@@ -18,7 +18,7 @@
           {{ r.release_title }} &mdash; {{ r.artists }}{% if r.duration %} &middot; {{ r.duration }}{% endif %}
         </div>
       </a>
-      <div class="bpm-key">
+      <div class="bpm-key"><div class="bpm-key-values">
         {# Either half can be known without the other, so only the missing one
            is marked as missing. #}
         {% set key = r.camelot_key or r.key %}
@@ -30,9 +30,9 @@
           {% endif %}
           <div class="key">{% if key %}{{ key }}{% else %}<span class="value-missing">no key yet</span>{% endif %}</div>
         {% else %}
-          <div class="key">no BPM/key yet</div>
+          <div class="key"><span class="value-missing">no BPM/key yet</span></div>
         {% endif %}
-      </div>
+      </div></div>
       {% include "partials/deck_buttons.html" %}
     </div>
   {% endfor %}

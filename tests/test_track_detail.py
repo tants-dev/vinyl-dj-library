@@ -95,3 +95,25 @@ def test_track_detail_no_discogs_metadata_is_clickable(session, client):
 def test_track_detail_not_found_returns_404(session, client):
     resp = client.get("/track/9999")
     assert resp.status_code == 404
+
+
+def test_edit_fields_start_closed_with_a_way_in_and_out(session, client):
+    t1, _ = _seed(session)
+    for path in (f"/track/{t1.id}", "/release/1"):
+        text = client.get(path).text
+        forms = re.findall(r'<form\s+class="edit-form"\s+(\w+)', text)
+        assert forms and set(forms) == {"hidden"}, path
+        assert text.count('class="edit-open"') == len(forms), path
+        assert text.count('class="edit-cancel"') == len(forms), path
+
+
+def test_values_say_where_they_came_from(session, client):
+    t1, _ = _seed(session)
+    data = session.get(BpmKeyData, t1.id)
+    data.bpm_source = "local_analysis"
+    session.add(data)
+    session.commit()
+
+    text = client.get("/release/1").text
+    assert '128<span class="source">Analysed</span>' in text
+    assert '1A<span class="source">Manual</span>' in text

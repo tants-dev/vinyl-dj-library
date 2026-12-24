@@ -39,7 +39,7 @@ def vinyl_index(
     sort: str = "",
     session: Session = Depends(get_session),
 ):
-    """The vinyl library: search, browse, sync, enrich.
+    """The vinyl library: search and browse.
 
     Lived at "/" until Phase T0 moved it here to make room for the landing
     page (see docs/ROADMAP.md Part 2).
@@ -48,23 +48,33 @@ def vinyl_index(
     URL — landing on one renders it already filtered, with the controls set to
     match, rather than resetting to the whole collection.
     """
-    unenriched_count = session.exec(
-        select(func.count())
-        .select_from(Track)
-        .where(~Track.bpm_key.has())
-    ).one()
-
     filters = parse_filters(q, year, genre, artist, bpm_min, bpm_max, sort)
 
     return request.app.state.templates.TemplateResponse(
         request,
         "index.html",
         {
-            "last_synced": _format_last_synced(session),
-            "unenriched_count": unenriched_count,
             "conflict_count": open_conflict_count(session),
             "filter_options": get_filter_options(session),
             "default_sort": DEFAULT_SORT,
             **results_context(session, filters),
+        },
+    )
+
+
+@router.get("/library-status", response_class=HTMLResponse)
+def library_status(request: Request, session: Session = Depends(get_session)):
+    """What the menu shows under Sync and Enrich, fetched each time it opens."""
+    unenriched_count = session.exec(
+        select(func.count())
+        .select_from(Track)
+        .where(~Track.bpm_key.has())
+    ).one()
+    return request.app.state.templates.TemplateResponse(
+        request,
+        "partials/library_status.html",
+        {
+            "last_synced": _format_last_synced(session),
+            "unenriched_count": unenriched_count,
         },
     )

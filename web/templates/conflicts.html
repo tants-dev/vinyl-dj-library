@@ -26,20 +26,20 @@
           <div class="conflict-value">
             <span class="conflict-label">Yours</span>
             <span class="conflict-number">{{ c.existing_value }}</span>
-            <span class="source-badge source-{{ c.existing_source }}">{{ c.existing_source }}</span>
+            <span class="source">{{ source_label(c.existing_source) }}</span>
           </div>
           <div class="conflict-versus">vs</div>
           <div class="conflict-value">
-            <span class="conflict-label">{{ c.proposed_source }}</span>
+            <span class="conflict-label">{{ source_label(c.proposed_source) }}</span>
             <span class="conflict-number">{{ c.proposed_value }}</span>
-            <span class="conflict-field">{{ c.field|upper }}</span>
+            <span class="conflict-field">{{ "BPM" if c.field == "bpm" else "Key" }}</span>
           </div>
         </div>
 
         <div class="conflict-actions"
              hx-target="#conflict-{{ c.id }}"
              hx-swap="outerHTML">
-          <button class="conflict-keep" hx-post="/conflicts/{{ c.id }}/reject">Keep mine</button>
+          <button class="conflict-keep btn-primary" hx-post="/conflicts/{{ c.id }}/reject">Keep mine</button>
           <button class="conflict-take" hx-post="/conflicts/{{ c.id }}/accept">Take theirs</button>
         </div>
       </div>

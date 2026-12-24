@@ -18,7 +18,7 @@
     <div class="analysing-save-row">
       <input type="number" step="1" id="save-bpm-input" class="analysing-bpm-input" placeholder="BPM" min="0" max="300">
       <input type="text" id="save-key-input" class="analysing-key-input" placeholder="Key">
-      <button id="clip-preset-btn" class="analysing-save-btn" type="button">Save</button>
+      <button id="clip-preset-btn" class="analysing-save-btn btn-primary" type="button">Save</button>
     </div>
   </div>
 
@@ -27,8 +27,7 @@
        data-title="{{ preset_track.title }}"
        data-artist="{{ preset_track.artist }}"
        {% if preset_track.existing_bpm %}data-existing-bpm="{{ preset_track.existing_bpm }}"{% endif %}
-       {% if preset_track.existing_key %}data-existing-key="{{ preset_track.existing_key }}"{% endif %}
-       style="display:none"></div>
+       {% if preset_track.existing_key %}data-existing-key="{{ preset_track.existing_key }}"{% endif %} hidden></div>
   {% else %}
   <h1>Live BPM</h1>
   {% endif %}
@@ -39,7 +38,7 @@
 
     <section class="bpm-tool-section">
       <h2>Record clip</h2>
-      <p class="tap-hint" style="text-align:left;margin-top:0;">20–30 seconds &middot; gets BPM and key</p>
+      <p class="tool-intro">20–30 seconds, gets BPM and key</p>
 
       <div id="clip-result" class="clip-result hidden">
         <div class="clip-bpm-row">
@@ -49,23 +48,23 @@
         </div>
         <div class="clip-key" id="clip-key-display"></div>
         <div class="clip-confidence" id="clip-conf-display"></div>
-        <button id="clip-clear-btn" class="clip-clear-btn" type="button">&#10005; Clear</button>
+        <button id="clip-clear-btn" class="clip-clear-btn" type="button">Clear</button>
       </div>
 
-      <button id="clip-record-btn" class="clip-record-btn" type="button">&#9679; Record</button>
+      <button id="clip-record-btn" class="clip-record-btn btn-primary" type="button">Record</button>
       <div id="clip-timer" class="clip-timer hidden">0s</div>
       <div id="clip-error" class="clip-error hidden"></div>
     </section>
 
     <section class="bpm-tool-section">
       <h2>Tap tempo</h2>
-      <p class="tap-hint" style="text-align:left;margin-top:0;">BPM only &middot; quick cross-check</p>
+      <p class="tool-intro">BPM only, a quick cross-check</p>
 
       <div id="tap-bpm-value" class="tap-bpm-value">&mdash;</div>
       <div id="tap-count" class="tap-count">0 taps</div>
-      <button id="tap-button" class="tap-button" type="button">TAP</button>
+      <button id="tap-button" class="tap-button btn-primary" type="button">TAP</button>
       <button id="tap-reset" class="tap-reset" type="button">Reset</button>
-      <button id="tap-use-btn" class="tap-use-btn hidden" type="button">Use this BPM &rarr;</button>
+      <button id="tap-use-btn" class="tap-use-btn hidden" type="button">Use this BPM</button>
       <p class="tap-hint">Tap (or press space) in time with the beat. 2s gap starts a new count.</p>
     </section>
 
@@ -79,7 +78,7 @@
         <label class="save-field-label" for="save-bpm-input">BPM</label>
         <input type="number" step="1" id="save-bpm-input" class="save-bpm-input" placeholder="—">
       </div>
-      <div style="flex:1;">
+      <div>
         <label class="save-field-label" for="save-key-input">Key</label>
         <input type="text" id="save-key-input" class="save-key-input" placeholder="e.g. 8A">
       </div>

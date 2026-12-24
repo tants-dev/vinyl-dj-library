@@ -29,6 +29,19 @@ from api.routes import (
 
 load_dotenv()
 
+# How each stored source reads in the UI.
+SOURCE_LABELS = {
+    "getsongbpm": "GetSongBPM",
+    "local_analysis": "Analysed",
+    "manual": "Manual",
+    "beatport": "Beatport",
+}
+
+
+def source_label(source: str) -> str:
+    return SOURCE_LABELS.get(source, source)
+
+
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 
 
@@ -45,6 +58,7 @@ app.state.templates.env.globals["startup_ts"] = int(time.time())
 # in as a global rather than being threaded through each route context.
 app.state.templates.env.globals["key_options"] = KEY_OPTIONS
 app.state.templates.env.globals["sort_options"] = SORT_OPTIONS
+app.state.templates.env.globals["source_label"] = source_label
 app.state.templates.env.globals["cover_src"] = cover_src
 app.mount("/static", StaticFiles(directory=str(WEB_DIR / "static")), name="static")
 COVERS_DIR.mkdir(exist_ok=True)

@@ -130,7 +130,8 @@ Schema changes to a live database go through the hand-written, idempotent migrat
 - `GET /release/{id}` — full release detail with all tracks and their BPM/key.
 - `POST /sync` — triggers a Discogs collection sync.
 - `POST /enrich` — triggers the enrichment pipeline over unenriched tracks.
-- `PATCH /track/{id}/bpm-key` — manual override entry point. Partial: supply a BPM, a key, or both; a blank field keeps its stored value, and only the fields written have their source stamped.
+- `PATCH /track/{id}/bpm-key` — manual override entry point. Partial: supply a BPM, a key, or both; a blank field keeps its stored value, and only the fields written have their source stamped. `bpm_source` and `key_source` can differ, for a clip analysis corrected by hand.
+- `GET /library-status` — last synced and tracks needing BPM/key, for the menu.
 - `GET /conflicts`, `POST /conflicts/{id}/accept|reject` — review queue for values an automated source disputes.
 - `GET /decks`, `GET /decks/panel`, `POST /decks/{1|2}/load|clear`, `POST /decks/swap` — the decks view and its state. The panel endpoint exists to be polled, so the view can sit in a separate window.
 - `POST /shutdown` — stops the local server (self-`SIGTERM`), for convenience exiting from the UI instead of the terminal.
@@ -138,9 +139,10 @@ Schema changes to a live database go through the hand-written, idempotent migrat
 
 ### 6. Browser UI (`web/`)
 - Server-rendered (Jinja2) with light htmx/JS for instant search-as-you-type, no SPA build step (per [ADR-002](DECISIONS.md#adr-002-python--fastapi--sqlite-as-the-core-stack)).
-- Search-first landing page: type artist/title/label/catalog number → results show cover art, BPM, key (Camelot + standard), source badge.
-- Release detail view: full tracklist with per-track BPM/key, inline manual-edit.
-- Sync/enrich status indicator ("last synced: ...", "12 tracks need enrichment", open conflict count).
+- Search-first landing page: type artist/title/label/catalog number → results show cover art, BPM and key.
+- Release detail view: full tracklist with per-track BPM/key and where each came from, with inline edit fields that stay hidden until asked for.
+- One navigation bar on every page with the current page marked. Sync, enrich, quit and the library status sit in its menu; open conflicts are linked from the library.
+- Dark booth look: neutral surfaces, text at 4.5:1 or better, and one yellow accent that only ever means the live deck, the selection or the current page.
 - Browse filters — year, genre, artist and BPM range — that survive navigating to a record and back, since going back and forth between records by one artist is the normal way this gets used.
 - Sort by recently added (the default), artist, or release date. Recently added leads because "what have I bought lately" is the question asked standing at the shelf; it needs `date_added`, which only the Discogs collection listing carries.
 - **Decks view**: two decks side by side with the BPM difference and the pitch percentage each needs to match the other. Styled as stylised 1210s either side of a mixer strip — recognisable at a glance, but not skeuomorphic: no spinning platter, no drawn tonearm, because what matters in a dark room is big flat numbers. Each deck links through to its track page so the edit form stays one click away.

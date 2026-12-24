@@ -1,3 +1,10 @@
+{% set path = request.url.path %}
+{# "page" on the page itself, "true" on the pages underneath it. #}
+{% macro current(root, children=()) -%}
+  {%- if path == root %} aria-current="page"
+  {%- else %}{% for child in children %}{% if path.startswith(child) %} aria-current="true"{% endif %}{% endfor %}
+  {%- endif %}
+{%- endmacro %}
 <!doctype html>
 <html lang="en">
 <head>
@@ -9,21 +16,55 @@
   <script src="/static/htmx-json-enc.js?v={{ startup_ts }}"></script>
 </head>
 <body>
-  <button
-    class="quit-btn"
-    hx-post="/shutdown"
-    hx-confirm="Stop the DJ server? You'll need to restart it from the terminal to use the app again."
-    hx-target="body"
-    hx-swap="innerHTML"
-    title="Stop the local server"
-  >Quit</button>
-  <nav class="nav-links">
-    <a href="/" class="home-nav-link" title="Back to the home page">&#8962; Home</a>
-    <a href="/vinyl" class="vinyl-nav-link" title="Your vinyl library: browse, search, BPM and key">Vinyl</a>
-    <a href="/decks" class="decks-nav-link" title="Pair two records against each other">Decks</a>
-    <a href="/tap-bpm" class="tap-bpm-nav-link" title="Live BPM analysis and tap tempo">Analyse</a>
+  <nav class="site-nav" aria-label="Main">
+    <a href="/" class="home-nav-link"{{ current("/") }}>Home</a>
+    <a href="/vinyl" class="vinyl-nav-link"{{ current("/vinyl", ("/release/", "/track/", "/conflicts")) }}>Library</a>
+    <a href="/decks" class="decks-nav-link"{{ current("/decks") }}>Decks</a>
+    <a href="/tap-bpm" class="tap-bpm-nav-link"{{ current("/tap-bpm") }}>Analyse</a>
+
+    {# The jobs you do now and then. The status is fetched on opening, so
+       pages that know nothing about the library don't have to supply it. #}
+    <details class="menu" hx-get="/library-status" hx-trigger="toggle[target.open]" hx-target="#menu-status">
+      <summary>Sync and more</summary>
+      <div class="menu-panel">
+        <button
+          type="button"
+          hx-post="/sync"
+          hx-target="#status-message"
+          hx-swap="innerHTML"
+          hx-indicator="#sync-spinner"
+          hx-disabled-elt="this"
+        >Sync Discogs</button>
+        <button
+          type="button"
+          hx-post="/enrich"
+          hx-target="#status-message"
+          hx-swap="innerHTML"
+          hx-indicator="#enrich-spinner"
+          hx-disabled-elt="this"
+        >Enrich BPM/key</button>
+        <button
+          type="button"
+          hx-post="/shutdown"
+          hx-confirm="Stop the DJ server? You'll need to restart it from the terminal to use the app again."
+          hx-target="body"
+          hx-swap="innerHTML"
+        >Quit</button>
+        <div id="menu-status" class="menu-status"></div>
+      </div>
+    </details>
   </nav>
-  {% block content %}{% endblock %}
+
+  <div class="activity" id="activity" role="status">
+    <span id="sync-spinner" class="htmx-indicator"><span class="spinner"></span> Syncing&hellip; this can take a minute or two</span>
+    <span id="enrich-spinner" class="htmx-indicator"><span class="spinner"></span> Enriching&hellip;</span>
+    <div id="status-message"></div>
+  </div>
+
+  <main class="page">
+    {% block content %}{% endblock %}
+  </main>
+  <script src="/static/menu.js?v={{ startup_ts }}"></script>
   <script src="/static/filters.js?v={{ startup_ts }}"></script>
   <script src="/static/decks.js?v={{ startup_ts }}"></script>
   <script src="/static/bpm-key-form.js?v={{ startup_ts }}"></script>

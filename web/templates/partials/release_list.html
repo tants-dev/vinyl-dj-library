@@ -2,7 +2,7 @@
   <p class="empty-state">No releases match these filters.</p>
 {% else %}
   {% for r in releases %}
-    <a class="result-row" href="/release/{{ r.id }}" style="text-decoration:none;color:inherit;">
+    <a class="result-row" href="/release/{{ r.id }}">
       {% set cover = cover_src(r.id, r.cover_image_url) %}
       {% if cover %}
         <img src="{{ cover }}" alt="">

@@ -13,6 +13,7 @@
       hx-vals='{"track_id": {{ tid }}}'
       hx-swap="none"
       title="Load onto deck {{ deck }}"
-    >&#9654;{{ deck }}</button>
+      aria-label="Load onto deck {{ deck }}"
+    >{{ deck }}</button>
   {% endfor %}
 </span>

@@ -1,3 +1,4 @@
+import pytest
 from sqlmodel import select
 
 from db.models import BpmKeyData, Release, Track
@@ -238,3 +239,24 @@ def test_key_is_stored_canonically_however_it_is_written(session, client):
 
     stored = session.get(BpmKeyData, track.id)
     assert (stored.key, stored.camelot_key) == ("Bb minor", "3A")
+
+
+@pytest.mark.parametrize(
+    "sent, bpm_source, key_source",
+    [
+        ({}, "manual", "manual"),
+        ({"source": "local_analysis"}, "local_analysis", "local_analysis"),
+        ({"bpm_source": "local_analysis", "key_source": "manual"}, "local_analysis", "manual"),
+        ({"bpm_source": "manual", "key_source": "local_analysis"}, "manual", "local_analysis"),
+        ({"source": "local_analysis", "key_source": "manual"}, "local_analysis", "manual"),
+    ],
+    ids=["neither", "shared", "key-corrected", "bpm-corrected", "one-overrides-shared"],
+)
+def test_patch_can_label_bpm_and_key_separately(session, client, sent, bpm_source, key_source):
+    track = make_track(session)
+    resp = client.patch(
+        f"/track/{track.id}/bpm-key", json={"bpm": 128.0, "key": "9A", **sent}
+    )
+    assert resp.status_code == 200
+    stored = session.get(BpmKeyData, track.id)
+    assert (stored.bpm_source, stored.key_source) == (bpm_source, key_source)

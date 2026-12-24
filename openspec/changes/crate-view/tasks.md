@@ -19,12 +19,12 @@ The app stays usable after every group. "Checked in the browser" means the runni
 
 ## 3. New look
 
-- [ ] 3.1 Define colours, type sizes and spacing as CSS variables and apply them to shared elements (buttons, fields, links, focus); verify text contrast is at least 4.5:1
-- [ ] 3.2 Rebuild the navigation in `base.html` with the current page marked, and move Sync, Enrich, Quit and last-synced into a menu; verify with tests for the current-page marker and in the browser that sync progress shows after the menu closes
-- [ ] 3.3 Hide BPM/key edit fields until requested, with a cancel, and turn source badges into quiet text; verify with updated release and track tests
-- [ ] 3.4 Let a save label BPM and key separately, so a value corrected by hand after a clip analysis is stored as `manual` while an untouched one stays `local_analysis`; verify with endpoint tests for each combination and in the browser from the Analyse page
-- [ ] 3.5 Apply the look to Decks, Analyse, release, conflicts, home and Track ID without changing their layout; verify each page in the browser and that the accent appears only where the spec allows
-- [ ] 3.6 Update ARCHITECTURE_CURRENT and ARCHITECTURE_TARGET; verify the full test suite passes
+- [x] 3.1 Define colours, type sizes and spacing as CSS variables and apply them to shared elements (buttons, fields, links, focus); verify text contrast is at least 4.5:1
+- [x] 3.2 Rebuild the navigation in `base.html` with the current page marked, and move Sync, Enrich, Quit and last-synced into a menu; verify with tests for the current-page marker and in the browser that sync progress shows after the menu closes
+- [x] 3.3 Hide BPM/key edit fields until requested, with a cancel, and turn source badges into quiet text; verify with updated release and track tests
+- [x] 3.4 Let a save label BPM and key separately, so a value corrected by hand after a clip analysis is stored as `manual` while an untouched one stays `local_analysis`; verify with endpoint tests for each combination and in the browser from the Analyse page
+- [x] 3.5 Apply the look to Decks, Analyse, release, conflicts, home and Track ID without changing their layout; verify each page in the browser and that the accent appears only where the spec allows
+- [x] 3.6 Update ARCHITECTURE_CURRENT and ARCHITECTURE_TARGET; verify the full test suite passes
 
 ## 4. The crate
 

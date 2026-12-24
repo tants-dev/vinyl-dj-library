@@ -1,34 +1,33 @@
 {% set editable = editable if editable is defined else true %}
 {% set data = track.bpm_key %}
-{% set SOURCE_LABELS = {'getsongbpm': 'GetSongBPM', 'local_analysis': 'Analyzed', 'manual': 'Manual', 'beatport': 'Beatport'} %}
+{% set key = (data.camelot_key or data.key) if data else none %}
 <div class="bpm-key" {% if editable %}id="bpm-key-{{ track.id }}"{% endif %}>
-  {% if data and (data.bpm or data.key) %}
-    {% if data.bpm %}
-      <div class="bpm">
-        {{ "%.0f"|format(data.bpm) }}
-        {% if data.bpm_source %}
-          <span class="source-badge source-{{ data.bpm_source }}">{{ SOURCE_LABELS.get(data.bpm_source, data.bpm_source) }}</span>
-        {% endif %}
+  <div class="bpm-key-values">
+    {% if data and (data.bpm or key) %}
+      {% if data.bpm %}
+        <div class="bpm">{{ "%.0f"|format(data.bpm) }}{% if data.bpm_source %}<span class="source">{{ source_label(data.bpm_source) }}</span>{% endif %}</div>
+      {% else %}
+        <div class="bpm bpm-missing" title="No BPM yet">&mdash;</div>
+      {% endif %}
+      <div class="key">
+        {%- if key %}{{ key }}{% if data.key_source %}<span class="source">{{ source_label(data.key_source) }}</span>{% endif %}
+        {%- else %}<span class="value-missing">no key yet</span>{% endif -%}
       </div>
     {% else %}
-      <div class="bpm bpm-missing">&mdash;</div>
+      <div class="key"><span class="value-missing">no BPM/key yet</span></div>
     {% endif %}
-    <div class="key">
-      {% if data.camelot_key or data.key %}
-        {{ data.camelot_key or data.key }}
-        {% if data.key_source %}
-          <span class="source-badge source-{{ data.key_source }}">{{ SOURCE_LABELS.get(data.key_source, data.key_source) }}</span>
-        {% endif %}
-      {% else %}
-        <span class="value-missing">no key yet</span>
-      {% endif %}
-    </div>
-  {% else %}
-    <div class="key">no BPM/key yet</div>
-  {% endif %}
+    {% if editable %}
+      <button type="button" class="edit-open" aria-label="Edit BPM and key for {{ track.title }}">Edit</button>
+    {% else %}
+      <span class="edit-spacer"></span>
+    {% endif %}
+  </div>
   {% if editable %}
+  {# Closed until asked for (web/static/bpm-key-form.js): the values are what
+     you came to read. #}
   <form
     class="edit-form"
+    hidden
     hx-patch="/track/{{ track.id }}/bpm-key"
     hx-ext="json-enc"
     hx-target="#bpm-key-{{ track.id }}"
@@ -45,19 +44,21 @@
       step="0.1"
       name="bpm"
       placeholder="BPM"
+      aria-label="BPM"
       value="{{ data.bpm if data and data.bpm else '' }}"
     >
     {# A select rather than a text field: it's quicker with a thumb at the
        decks, and it makes "how do I write B flat?" impossible to get wrong.
        Both notations are shown because the app displays Camelot but the
        records are labelled in standard keys. #}
-    <select name="key">
-      <option value="">&mdash; key &mdash;</option>
+    <select name="key" aria-label="Key">
+      <option value="">No key</option>
       {% for label, code in key_options %}
         <option value="{{ code }}" {% if data and data.camelot_key == code %}selected{% endif %}>{{ label }}</option>
       {% endfor %}
     </select>
-    <button type="submit">Save</button>
+    <button type="submit" class="btn-primary">Save</button>
+    <button type="button" class="edit-cancel">Cancel</button>
   </form>
   {% endif %}
 </div>

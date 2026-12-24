@@ -25,6 +25,11 @@ class BpmKeyUpdate(BaseModel):
     bpm: Optional[float] = None
     key: Optional[str] = None
     source: str = "manual"
+    # Where each value came from, when they differ: a key corrected by hand
+    # after a clip analysis is manual even though its BPM is not. Either falls
+    # back to `source`.
+    bpm_source: Optional[str] = None
+    key_source: Optional[str] = None
 
     @field_validator("bpm", "key", mode="before")
     @classmethod
@@ -82,11 +87,11 @@ def update_bpm_key(
 
     if update.bpm is not None:
         data.bpm = update.bpm
-        data.bpm_source = update.source
+        data.bpm_source = update.bpm_source or update.source
     if key is not None:
         data.key = key
         data.camelot_key = camelot_key
-        data.key_source = update.source
+        data.key_source = update.key_source or update.source
 
     session.add(data)
     session.commit()
