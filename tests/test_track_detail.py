@@ -24,7 +24,8 @@ def _seed(session):
     session.add(t2)
     session.commit()
     session.refresh(t1)
-    session.add(BpmKeyData(track_id=t1.id, bpm=128.0, key="G# minor", camelot_key="1A", source="manual"))
+    session.add(BpmKeyData(track_id=t1.id, bpm=128.0, key="G# minor", camelot_key="1A",
+                            bpm_source="manual", key_source="manual"))
     session.commit()
     return t1, t2
 
@@ -68,7 +69,9 @@ def test_track_detail_bpm_key_id_not_duplicated(session, client):
 def test_track_detail_no_discogs_metadata_is_clickable(session, client):
     # Discogs metadata (label, year, format, genres, styles) must not be
     # wrapped in <a> tags. The only links allowed are:
-    #   - "← back to search" (/)
+    #   - global "Home" nav link (/)
+    #   - "← back to library" and the global "Vinyl" nav link (/vinyl)
+    #   - global "Decks" nav link (/decks)
     #   - global "Analyse" nav link (/tap-bpm)
     #   - "Analyse this track" button on the featured track (/tap-bpm?track_id=…)
     #   - tracklist rows linking each track to its own detail page (/track/…)
@@ -77,7 +80,9 @@ def test_track_detail_no_discogs_metadata_is_clickable(session, client):
 
     anchors = set(re.findall(r'<a\b[^>]*href="([^"]+)"', resp.text))
     expected = {
-        "/",                              # back to search
+        "/",                              # global nav (home)
+        "/vinyl",                         # back to library + global nav
+        "/decks",                         # global nav
         "/tap-bpm",                       # global nav
         f"/tap-bpm?track_id={t1.id}",    # Analyse this track (featured) + tracklist row
         f"/tap-bpm?track_id={t2.id}",    # Analyse button on tracklist row

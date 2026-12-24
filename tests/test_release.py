@@ -23,7 +23,14 @@ def test_release_detail_shows_tracks(session, client):
     session.commit()
     session.refresh(t1)
     session.add(
-        BpmKeyData(track_id=t1.id, bpm=140.0, key="F minor", camelot_key="4A", source="manual")
+        BpmKeyData(
+            track_id=t1.id,
+            bpm=140.0,
+            key="F minor",
+            camelot_key="4A",
+            bpm_source="manual",
+            key_source="manual",
+        )
     )
     session.commit()
 

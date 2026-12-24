@@ -2,6 +2,8 @@
 
 What this system should look like once the roadmap is complete. See [DECISIONS.md](DECISIONS.md) for the reasoning behind these choices, and [ARCHITECTURE_CURRENT.md](ARCHITECTURE_CURRENT.md) for what actually exists today.
 
+> **Scope note (2026-07-28):** everything below describes the **vinyl library** domain ([ROADMAP.md](ROADMAP.md) Part 1). A second domain — **Track ID**, identifying tracks from saved Instagram videos — has been planned but not built ([ROADMAP.md](ROADMAP.md) Part 2, [ADR-007](DECISIONS.md#adr-007-evolve-vinyl-dj-into-a-two-domain-dj-app-vinyl--track-id), [ADR-008](DECISIONS.md#adr-008-instagram-ingestion-is-manual-only--no-scheduling-no-daemon-no-app-triggered-runs)). This doc gets its data flow, components, and folder structure extended to cover both domains when Phase T0/T1 starts — deliberately not before, so it doesn't describe a shape nobody has committed to yet.
+
 ## Goal
 
 Type or scan a record you own → instantly see every track's BPM and key, sourced from your real Discogs collection, while standing at the decks with no internet dependency at lookup time.
@@ -78,7 +80,8 @@ releases
   id (Discogs release id, PK)
   title, artists, label, catalog_number, year, format, genres, styles
   cover_image_url
-  discogs_synced_at
+  date_added       -- when the record entered the Discogs collection
+  discogs_synced_at -- when this row was last pulled
 
 tracks
   id (PK)
@@ -91,21 +94,44 @@ tracks
 bpm_key_data
   track_id (FK -> tracks.id)
   bpm
-  key              -- standard notation, e.g. "A minor"
+  key              -- standard notation, e.g. "A minor", always canonical
   camelot_key      -- derived, e.g. "8A" — for harmonic mixing at a glance
-  source           -- 'beatport' | 'getsongbpm' | 'local_analysis' | 'manual'
+  bpm_source       -- 'beatport' | 'getsongbpm' | 'local_analysis' | 'manual'
+  key_source       -- same values, tracked separately from bpm_source
   confidence       -- nullable, source-dependent
   matched_at
+
+bpm_key_conflict
+  id (PK)
+  track_id (FK -> tracks.id)
+  field            -- 'bpm' | 'key'
+  existing_value, existing_source
+  proposed_value, proposed_source
+  detected_at
+  status           -- 'open' | 'accepted' | 'rejected'
+
+deck_slot
+  deck (PK)        -- 1 or 2
+  track_id (FK -> tracks.id, nullable)
+  loaded_at
 ```
 
-`camelot_key` is derived/stored alongside standard key notation since Camelot wheel notation is what DJs actually use for harmonic mixing — computing it at write time avoids a lookup-table join on every search.
+`camelot_key` is derived/stored alongside standard key notation since Camelot wheel notation is what DJs actually use for harmonic mixing — computing it at write time avoids a lookup-table join on every search. Both key columns are written through `parse_key()`, so whatever notation was typed, one canonical spelling is stored.
+
+BPM and key carry **separate provenance** ([ADR-009](DECISIONS.md#adr-009-bpm-and-key-carry-separate-provenance)). They don't reliably arrive together: databases often know a tempo but not a key, and at the decks you count the BPM by ear with no idea of the key. One `source` column made the two inseparable, which forced manual entry to supply both at once.
+
+`bpm_key_conflict` holds proposals an automated source made that disagree with a value entered by hand. Nothing is applied from it automatically ([ADR-012](DECISIONS.md#adr-012-manual-values-are-authoritative-disagreements-go-to-a-queue)). `deck_slot` is the two slots of the decks view; it lives in the database rather than the browser so the view can be its own window ([ADR-011](DECISIONS.md#adr-011-deck-state-lives-in-the-database-not-the-browser)).
+
+Schema changes to a live database go through the hand-written, idempotent migrations in `db/session.py` ([ADR-010](DECISIONS.md#adr-010-schema-migrations-are-hand-written-and-idempotent-run-on-startup)) — `SQLModel.metadata.create_all()` only creates missing tables and will silently ignore an altered column.
 
 ### 5. FastAPI backend (`api/main.py`)
 - `GET /search?q=...` — fuzzy search across artist/title/label/catalog number, returns release+track+BPM/key, instant (local SQLite query only).
 - `GET /release/{id}` — full release detail with all tracks and their BPM/key.
 - `POST /sync` — triggers a Discogs collection sync.
 - `POST /enrich` — triggers the enrichment pipeline over unenriched tracks.
-- `PATCH /track/{id}/bpm-key` — manual override entry point.
+- `PATCH /track/{id}/bpm-key` — manual override entry point. Partial: supply a BPM, a key, or both; a blank field keeps its stored value, and only the fields written have their source stamped.
+- `GET /conflicts`, `POST /conflicts/{id}/accept|reject` — review queue for values an automated source disputes.
+- `GET /decks`, `GET /decks/panel`, `POST /decks/{1|2}/load|clear`, `POST /decks/swap` — the decks view and its state. The panel endpoint exists to be polled, so the view can sit in a separate window.
 - `POST /shutdown` — stops the local server (self-`SIGTERM`), for convenience exiting from the UI instead of the terminal.
 - No auth — bound to localhost by default; LAN access is the user's own network, not exposed publicly.
 
@@ -113,7 +139,10 @@ bpm_key_data
 - Server-rendered (Jinja2) with light htmx/JS for instant search-as-you-type, no SPA build step (per [ADR-002](DECISIONS.md#adr-002-python--fastapi--sqlite-as-the-core-stack)).
 - Search-first landing page: type artist/title/label/catalog number → results show cover art, BPM, key (Camelot + standard), source badge.
 - Release detail view: full tracklist with per-track BPM/key, inline manual-edit.
-- Sync/enrich status indicator ("last synced: ...", "12 tracks need enrichment").
+- Sync/enrich status indicator ("last synced: ...", "12 tracks need enrichment", open conflict count).
+- Browse filters — year, genre, artist and BPM range — that survive navigating to a record and back, since going back and forth between records by one artist is the normal way this gets used.
+- Sort by recently added (the default), artist, or release date. Recently added leads because "what have I bought lately" is the question asked standing at the shelf; it needs `date_added`, which only the Discogs collection listing carries.
+- **Decks view**: two decks side by side with the BPM difference and the pitch percentage each needs to match the other. Styled as stylised 1210s either side of a mixer strip — recognisable at a glance, but not skeuomorphic: no spinning platter, no drawn tonearm, because what matters in a dark room is big flat numbers. Each deck links through to its track page so the edit form stays one click away.
 - Designed to be legible at a glance on a tablet propped up near turntables — large type for BPM/key, minimal clicking.
 
 ## Tech stack
@@ -153,7 +182,8 @@ vinyl-dj-library/
     audio_analysis.py
   db/
     models.py
-    migrations/
+    session.py          -- engine, init_db(), and the migration steps themselves;
+                           no migrations/ directory, per ADR-010
   web/
     templates/
     static/

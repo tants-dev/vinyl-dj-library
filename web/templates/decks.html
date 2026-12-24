@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Decks{% endblock %}
+{% block content %}
+  <p><a href="/vinyl" class="back-link">&larr; back to library</a></p>
+
+  <h1 class="decks-heading">Decks</h1>
+
+  {% include "partials/decks_panel.html" %}
+
+  {# Its own search, so this page still works as the only window open. Loading
+     from the library window works too — the panel above polls for it. #}
+  <div class="deck-search">
+    <input
+      type="search"
+      name="q"
+      placeholder="Find a track to load..."
+      hx-get="/search"
+      hx-target="#deck-search-results"
+      hx-swap="innerHTML"
+      hx-trigger="input changed delay:200ms, search"
+    >
+    <div id="deck-search-results"></div>
+  </div>
+{% endblock %}

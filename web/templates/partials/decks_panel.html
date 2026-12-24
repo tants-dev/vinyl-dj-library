@@ -1,0 +1,103 @@
+{# Two decks and the strip between them. Swapped in wholesale by every deck
+   action and by the poll, so both sides and the pitch figures always agree. #}
+{# The poll is what makes the separate-window workflow work: load a track from
+   the library window and it lands here without touching this one. #}
+<div class="decks"
+     id="decks-panel"
+     hx-get="/decks/panel"
+     hx-trigger="every 2s"
+     hx-target="#decks-panel"
+     hx-swap="outerHTML">
+  {% for d in decks %}
+    {% if loop.index == 2 %}
+      <div class="mixer">
+        <div class="mixer-label">BPM difference</div>
+        {% if bpm_delta is not none %}
+          <div class="mixer-delta">{{ "%.1f"|format(bpm_delta) }}</div>
+          <div class="mixer-pitch">
+            {# What the pitch fader has to do, which is the actually
+               actionable number when you're trying to ride two together. #}
+            <div>
+              <span class="mixer-pitch-deck">Deck 1</span>
+              <span class="mixer-pitch-value">{{ "%+.1f"|format(pitch_left_to_right) }}%</span>
+            </div>
+            <div>
+              <span class="mixer-pitch-deck">Deck 2</span>
+              <span class="mixer-pitch-value">{{ "%+.1f"|format(pitch_right_to_left) }}%</span>
+            </div>
+          </div>
+          <div class="mixer-hint">to match the other</div>
+        {% else %}
+          <div class="mixer-delta mixer-delta-empty">&mdash;</div>
+          <div class="mixer-hint">Load both decks with tracks that have a BPM</div>
+        {% endif %}
+        <button
+          class="mixer-swap"
+          hx-post="/decks/swap"
+          hx-target="#decks-panel"
+          hx-swap="outerHTML"
+          title="Swap the two decks over"
+        >&#8646; Swap</button>
+      </div>
+    {% endif %}
+
+    <div class="deck deck-{{ d.deck }}">
+      <div class="deck-number">Deck {{ d.deck }}</div>
+
+      {% if not d.track %}
+        <div class="platter platter-empty">
+          <div class="platter-bpm">&mdash;</div>
+        </div>
+        <div class="deck-empty">Nothing loaded</div>
+      {% else %}
+        <div class="platter">
+          {% if d.bpm %}
+            <div class="platter-bpm">{{ "%.0f"|format(d.bpm) }}</div>
+            <div class="platter-unit">BPM</div>
+          {% else %}
+            <div class="platter-bpm platter-bpm-unknown">?</div>
+            <a class="platter-analyse" href="/tap-bpm?track_id={{ d.track.id }}">Analyse</a>
+          {% endif %}
+        </div>
+
+        <a class="deck-track" href="/track/{{ d.track.id }}">
+          <div class="deck-title">{{ d.title }}</div>
+          <div class="deck-artist">{{ d.artists }}</div>
+        </a>
+
+        <div class="deck-stats">
+          <div class="deck-stat">
+            <span class="deck-stat-label">Side</span>
+            <span class="deck-stat-value">{{ d.side or "&mdash;"|safe }}</span>
+          </div>
+          <div class="deck-stat">
+            <span class="deck-stat-label">Track</span>
+            <span class="deck-stat-value">{{ d.number or "&mdash;"|safe }}</span>
+          </div>
+          <div class="deck-stat">
+            <span class="deck-stat-label">Length</span>
+            <span class="deck-stat-value">{{ d.duration or "&mdash;"|safe }}</span>
+          </div>
+          <div class="deck-stat">
+            <span class="deck-stat-label">Key</span>
+            <span class="deck-stat-value">{{ d.camelot_key or "&mdash;"|safe }}</span>
+          </div>
+        </div>
+
+        <a class="deck-release" href="/release/{{ d.release.id }}">
+          {% if d.cover_image_url %}
+            <img src="{{ d.cover_image_url }}" alt="">
+          {% endif %}
+          <span>{{ d.release_title }}</span>
+        </a>
+
+        <button
+          class="deck-clear"
+          hx-post="/decks/{{ d.deck }}/clear"
+          hx-target="#decks-panel"
+          hx-swap="outerHTML"
+        >Clear</button>
+      {% endif %}
+    </div>
+  {% endfor %}
+</div>

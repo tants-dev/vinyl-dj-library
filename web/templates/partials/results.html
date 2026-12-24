@@ -1,15 +1,22 @@
 {% if not results %}
-  <p class="empty-state">No matches for "{{ query }}".</p>
+  {% if query %}
+    <p class="empty-state">No matches for "{{ query }}".</p>
+  {% else %}
+    <p class="empty-state">No tracks match these filters.</p>
+  {% endif %}
 {% else %}
   {% for r in results %}
-    <a class="result-row" href="/track/{{ r.track_id }}" style="text-decoration:none;color:inherit;">
+    {# A row, not a single link: the deck buttons can't sit inside an anchor. #}
+    <div class="result-row">
       {% if r.cover_image_url %}
-        <img src="{{ r.cover_image_url }}" alt="">
+        <a href="/track/{{ r.track_id }}" class="result-cover"><img src="{{ r.cover_image_url }}" alt=""></a>
       {% endif %}
-      <div class="result-meta">
+      <a href="/track/{{ r.track_id }}" class="result-meta">
         <div class="track-title">{{ r.position }} &middot; {{ r.title }}</div>
-        <div class="release-title">{{ r.release_title }} &mdash; {{ r.artists }}</div>
-      </div>
+        <div class="release-title">
+          {{ r.release_title }} &mdash; {{ r.artists }}{% if r.duration %} &middot; {{ r.duration }}{% endif %}
+        </div>
+      </a>
       <div class="bpm-key">
         {% if r.bpm %}
           <div class="bpm">{{ "%.0f"|format(r.bpm) }}</div>
@@ -18,6 +25,7 @@
           <div class="key">no BPM/key yet</div>
         {% endif %}
       </div>
-    </a>
+      {% include "partials/deck_buttons.html" %}
+    </div>
   {% endfor %}
 {% endif %}

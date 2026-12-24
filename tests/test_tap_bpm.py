@@ -10,7 +10,8 @@ def _seed_track(session, *, cover_image_url=None, bpm=None, key=None):
     session.commit()
     session.refresh(t)
     if bpm is not None:
-        session.add(BpmKeyData(track_id=t.id, bpm=bpm, key=key, camelot_key="8A", source="getsongbpm"))
+        session.add(BpmKeyData(track_id=t.id, bpm=bpm, key=key, camelot_key="8A",
+                                   bpm_source="getsongbpm", key_source="getsongbpm"))
         session.commit()
     return t
 
@@ -76,8 +77,8 @@ def test_tap_bpm_with_track_id_shows_preset_save_button(session, client):
     t = _seed_track(session)
     resp = client.get(f"/tap-bpm?track_id={t.id}")
     assert 'id="clip-preset-btn"' in resp.text
-    # Should also show "Or save to a different track" search
-    assert "Or save to a different track:" in resp.text
+    # Should also show the "save to a different track" search
+    assert "Save to a different track:" in resp.text
 
 
 def test_tap_bpm_with_track_id_passes_preset_data_to_js(session, client):

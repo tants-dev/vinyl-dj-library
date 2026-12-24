@@ -28,7 +28,8 @@ def seed(session):
             bpm=124.0,
             key="A minor",
             camelot_key="8A",
-            source="manual",
+            bpm_source="manual",
+            key_source="manual",
         )
     )
     session.commit()

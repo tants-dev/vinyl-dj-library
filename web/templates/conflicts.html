@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Conflicts{% endblock %}
+{% block content %}
+  <p><a href="/vinyl" class="back-link">&larr; back to library</a></p>
+
+  <h1>Conflicts</h1>
+  <p class="page-intro">
+    Values a database disagrees with. Nothing here has been applied &mdash; what
+    you entered is still what's stored. Keep yours, or take theirs.
+  </p>
+
+  {% if not conflicts %}
+    <p class="empty-state">Nothing in dispute. Everything you've entered stands.</p>
+  {% else %}
+    {% for row in conflicts %}
+      {% set c = row.conflict %}
+      <div class="conflict-row" id="conflict-{{ c.id }}">
+        <a class="result-meta" href="/track/{{ row.track.id }}">
+          <div class="track-title">{{ row.track.position }} &middot; {{ row.track.title }}</div>
+          <div class="release-title">
+            {{ row.release.title if row.release else "" }} &mdash; {{ row.artists }}
+          </div>
+        </a>
+
+        <div class="conflict-values">
+          <div class="conflict-value">
+            <span class="conflict-label">Yours</span>
+            <span class="conflict-number">{{ c.existing_value }}</span>
+            <span class="source-badge source-{{ c.existing_source }}">{{ c.existing_source }}</span>
+          </div>
+          <div class="conflict-versus">vs</div>
+          <div class="conflict-value">
+            <span class="conflict-label">{{ c.proposed_source }}</span>
+            <span class="conflict-number">{{ c.proposed_value }}</span>
+            <span class="conflict-field">{{ c.field|upper }}</span>
+          </div>
+        </div>
+
+        <div class="conflict-actions"
+             hx-target="#conflict-{{ c.id }}"
+             hx-swap="outerHTML">
+          <button class="conflict-keep" hx-post="/conflicts/{{ c.id }}/reject">Keep mine</button>
+          <button class="conflict-take" hx-post="/conflicts/{{ c.id }}/accept">Take theirs</button>
+        </div>
+      </div>
+    {% endfor %}
+  {% endif %}
+{% endblock %}

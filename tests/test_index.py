@@ -10,23 +10,23 @@ def test_index_counts_unenriched_tracks(session, client):
     session.add(t2)
     session.commit()
     session.refresh(t1)
-    session.add(BpmKeyData(track_id=t1.id, bpm=128.0, source="manual"))
+    session.add(BpmKeyData(track_id=t1.id, bpm=128.0, bpm_source="manual"))
     session.commit()
 
-    resp = client.get("/")
+    resp = client.get("/vinyl")
 
     assert resp.status_code == 200
     assert "1 track(s) need BPM/key" in resp.text
 
 
 def test_index_with_empty_db(session, client):
-    resp = client.get("/")
+    resp = client.get("/vinyl")
     assert resp.status_code == 200
     assert "0 track(s) need BPM/key" in resp.text
 
 
 def test_index_shows_not_synced_when_no_release_has_a_sync_timestamp(session, client):
-    resp = client.get("/")
+    resp = client.get("/vinyl")
     assert "Not synced yet" in resp.text
 
 
@@ -42,7 +42,7 @@ def test_index_shows_last_synced_timestamp_from_most_recent_release(session, cli
     )
     session.commit()
 
-    resp = client.get("/")
+    resp = client.get("/vinyl")
 
     assert "Not synced yet" not in resp.text
     assert "2026-06-22 07:15 UTC" in resp.text
@@ -56,7 +56,7 @@ def test_search_form_handles_enter_key_via_htmx_not_native_submit(session, clien
     # a full-page GET to "/" (no action= set) that ignores q/year/genre/
     # artist entirely, which looked like the search being cleared. "submit"
     # must be explicitly listed in hx-trigger for htmx to intercept Enter.
-    resp = client.get("/")
+    resp = client.get("/vinyl")
     assert 'hx-trigger="input changed delay:200ms from:input[name=\'q\']' in resp.text
     assert "submit" in resp.text.split('hx-trigger="')[1].split('"')[0]
 
@@ -66,7 +66,7 @@ def test_sync_and_enrich_buttons_have_loading_feedback(session, client):
     # feedback otherwise -- the button just looks frozen. hx-disabled-elt
     # grays the button out and hx-indicator shows a spinner+text while the
     # request is in flight.
-    resp = client.get("/")
+    resp = client.get("/vinyl")
     assert 'hx-post="/sync"' in resp.text
     assert 'hx-indicator="#sync-spinner"' in resp.text
     assert 'hx-disabled-elt="this"' in resp.text

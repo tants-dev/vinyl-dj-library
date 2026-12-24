@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Vinyl DJ Library{% endblock %}</title>
+  <title>{% block title %}DJ{% endblock %}</title>
   <link rel="stylesheet" href="/static/style.css?v={{ startup_ts }}">
   <script src="/static/htmx.min.js?v={{ startup_ts }}"></script>
   <script src="/static/htmx-json-enc.js?v={{ startup_ts }}"></script>
@@ -12,12 +12,20 @@
   <button
     class="quit-btn"
     hx-post="/shutdown"
-    hx-confirm="Stop the Vinyl DJ Library server? You'll need to restart it from the terminal to use the app again."
+    hx-confirm="Stop the DJ server? You'll need to restart it from the terminal to use the app again."
     hx-target="body"
     hx-swap="innerHTML"
     title="Stop the local server"
   >Quit</button>
-  <a href="/tap-bpm" class="tap-bpm-nav-link" title="Live BPM analysis and tap tempo">Analyse</a>
+  <nav class="nav-links">
+    <a href="/" class="home-nav-link" title="Back to the home page">&#8962; Home</a>
+    <a href="/vinyl" class="vinyl-nav-link" title="Your vinyl library: browse, search, BPM and key">Vinyl</a>
+    <a href="/decks" class="decks-nav-link" title="Pair two records against each other">Decks</a>
+    <a href="/tap-bpm" class="tap-bpm-nav-link" title="Live BPM analysis and tap tempo">Analyse</a>
+  </nav>
   {% block content %}{% endblock %}
+  <script src="/static/filters.js?v={{ startup_ts }}"></script>
+  <script src="/static/decks.js?v={{ startup_ts }}"></script>
+  <script src="/static/bpm-key-form.js?v={{ startup_ts }}"></script>
 </body>
 </html>

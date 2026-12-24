@@ -18,7 +18,7 @@ Contract confirmed against the live API:
 import os
 import time
 from datetime import datetime, timezone
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 import httpx
 from sqlmodel import Session, select
@@ -66,10 +66,16 @@ def _join_artist_credits(artists: Optional[list]) -> Optional[str]:
     return joined or None
 
 
-def _fetch_collection_release_ids(
+def _fetch_collection_items(
     username: str, folder_id: str, headers: dict
-) -> List[int]:
-    release_ids: List[int] = []
+) -> List[Tuple[int, Optional[str]]]:
+    """(release id, date added) for every record in the collection folder.
+
+    `date_added` is only available here, on the collection listing — the
+    per-release detail endpoint knows nothing about when *you* got the record.
+    It's what "sort by date added" orders on.
+    """
+    items: List[Tuple[int, Optional[str]]] = []
     page = 1
     while True:
         resp = httpx.get(
@@ -82,17 +88,39 @@ def _fetch_collection_release_ids(
         time.sleep(REQUEST_DELAY_SECONDS)
 
         data = resp.json()
-        release_ids.extend(r["id"] for r in data.get("releases", []))
+        items.extend(
+            (r["id"], r.get("date_added")) for r in data.get("releases", [])
+        )
 
         pagination = data.get("pagination", {})
         if page >= pagination.get("pages", page):
             break
         page += 1
 
-    return release_ids
+    return items
 
 
-def _upsert_release(session: Session, detail: dict) -> Release:
+def _apply_dates_added(session: Session, items: List[Tuple[int, Optional[str]]]) -> None:
+    """Write date_added onto releases already in the DB, before the slow part.
+
+    The detail fetches below take a second each, so a full sync runs for a
+    minute or more. Committing the dates first means sorting by date added
+    works almost immediately, and keeps working even if the detail pass is
+    interrupted.
+    """
+    for release_id, date_added in items:
+        if not date_added:
+            continue
+        release = session.get(Release, release_id)
+        if release and release.date_added != date_added:
+            release.date_added = date_added
+            session.add(release)
+    session.commit()
+
+
+def _upsert_release(
+    session: Session, detail: dict, date_added: Optional[str] = None
+) -> Release:
     release_id = detail["id"]
     labels = detail.get("labels") or [{}]
     formats = detail.get("formats") or [{}]
@@ -113,6 +141,10 @@ def _upsert_release(session: Session, detail: dict) -> Release:
     release.genres = ", ".join(detail.get("genres") or []) or None
     release.styles = ", ".join(detail.get("styles") or []) or None
     release.cover_image_url = cover_image_url
+    # Only from the collection listing; don't blank an existing value if a
+    # detail-only refresh ever calls this without one.
+    if date_added:
+        release.date_added = date_added
     release.discogs_synced_at = datetime.now(timezone.utc).isoformat()
 
     session.add(release)
@@ -149,9 +181,10 @@ def sync_collection(session: Session) -> int:
     folder_id = os.environ.get("DISCOGS_COLLECTION_FOLDER_ID", "0")
     headers = _headers(token)
 
-    release_ids = _fetch_collection_release_ids(username, folder_id, headers)
+    items = _fetch_collection_items(username, folder_id, headers)
+    _apply_dates_added(session, items)
 
-    for release_id in release_ids:
+    for release_id, date_added in items:
         resp = httpx.get(
             f"{DISCOGS_API_BASE}/releases/{release_id}", headers=headers, timeout=15
         )
@@ -159,8 +192,8 @@ def sync_collection(session: Session) -> int:
         time.sleep(REQUEST_DELAY_SECONDS)
 
         detail = resp.json()
-        _upsert_release(session, detail)
+        _upsert_release(session, detail, date_added)
         _upsert_tracks(session, release_id, detail.get("tracklist") or [])
 
     session.commit()
-    return len(release_ids)
+    return len(items)

@@ -79,3 +79,105 @@ Every stored BPM/key value keeps a `source` field (`beatport` / `getsongbpm` / `
 **Why:** [ARCHITECTURE_TARGET.md](ARCHITECTURE_TARGET.md) originally specified Python 3.12+, but the only interpreter available on this machine when the skeleton was built was system Python 3.9.6 — no `pyenv`, `uv`, or Homebrew were installed to get a newer one without a larger detour. 3.9 is sufficient for everything in the current skeleton (FastAPI, SQLModel, httpx, Jinja2 all support it fine), so there was no reason to block scaffolding on installing new tooling.
 
 **Implications:** If/when a newer Python is installed (e.g. via Homebrew or `uv`), bump `requires-python` back up and this ADR can be marked superseded. Until then, don't introduce 3.10+ syntax (structural pattern matching, `X | Y` unions, etc.) without checking it actually runs locally first.
+
+---
+
+## ADR-007: Evolve `vinyl-dj` into a two-domain `dj` app (vinyl + Track ID)
+
+**Status:** Accepted (2026-07-28) — planned only, nothing built yet. See [ROADMAP.md](ROADMAP.md) Part 2.
+
+**Decision:** The app grows a second domain — **Track ID**, identifying tracks from videos saved on Instagram — alongside the existing vinyl library. Three sub-decisions were settled up front:
+
+1. **No dbt.** The original brief for this work described dbt models and `vinyl__staging` / `trackid__marts` schemas. dbt is not being introduced. The separation is mirrored in Python packages (`db/vinyl/`, `db/trackid/`, `db/crossover/`) and table-name prefixes (`trackid__identification_queue`, `dj__track_status`) against the same single SQLite file.
+2. **The rename is branding + the shell alias + internal module paths — nothing else.** Explicitly, what gets renamed and what doesn't:
+
+   | Renamed | Not renamed |
+   |---|---|
+   | `~/.zshrc` alias `vinyl-dj` → `dj` (T0) | DB tables `release` / `track` / `bpmkeydata` |
+   | User-visible "Vinyl DJ Library" → "DJ" — 4 sites: `base.html` title + Quit-confirm text, `index.html` `<h1>`, `FastAPI(title=...)` (T0) | DB filename `vinyl_library.db` |
+   | Vinyl index URL `/` → `/vinyl` (T0) | Repo name, directory, GitHub remote, `pyproject.toml` project name |
+   | `db/models.py` → `db/vinyl/models.py` — 30 import sites across 22 files (T1) | `start.sh`, port 8000 |
+   | | Class names `Release` / `Track` / `BpmKeyData` |
+3. **Domains stay separated by trust level.** Vinyl data is curated and trusted; Track ID data is unverified and noisy. They meet in exactly one place — the `dj__track_status` crossover mart.
+
+**Why:** dbt would mean a second data stack (adapter, transformation run step, lineage tooling) bolted onto a single-user local app whose entire storage layer is one SQLite file — real setup cost, and SQLite has no schema namespaces to hold the `vinyl__` / `trackid__` split anyway. Package + prefix separation gives the same conceptual boundary for free and keeps [ADR-002](#adr-002-python--fastapi--sqlite-as-the-core-stack)'s "no extra tooling" posture intact. On the rename: the repo is public and its URL is load-bearing (the GetSongBPM key requires the backlink, see README Credits), and the vinyl library is working software — churning the repo, remote, and package paths before a single Track ID feature exists is risk with no payoff. The alias is the one part the user actually types daily, so that changes now. On separation: mixing an unverified Instagram-comment guess into the same tables as a Discogs-verified pressing would quietly destroy the vinyl data's trustworthiness.
+
+**Why the DB itself isn't renamed:** the physical tables (`release`, `track`, `bpmkeydata`) hold real data — 42 releases, 348 tracks, 111 enriched, plus any manual overrides. Renaming them isn't technically hard (SQLite has `ALTER TABLE ... RENAME TO`, and the file is 45 KB), but it buys nothing: table names are invisible to the user, the domain boundary is enforced by the Python package layout instead, and there is **no migration tool** in the project (`db/session.py` only calls `SQLModel.metadata.create_all()`) — so any model left pointing at an old name would silently recreate an empty `release` table that looks exactly like data loss. New Track ID tables therefore get `trackid__` / `dj__` prefixes from birth while the vinyl tables stay unprefixed. The asymmetry is intentional and self-documenting: unprefixed means the original domain. The DB filename stays `vinyl_library.db` for the same reason — `*.db` is gitignored, so it is the **only** copy of the enrichment and manual-correction data, and a missed reference after a rename means the app quietly starts from an empty file.
+
+**Implications:** Take a copy of `vinyl_library.db` before any phase that touches schema (T1, T2) — it's not in version control. `vinyl_holdings` as described in the target model is also not a rename of existing tables — condition, crate location, and acquired date aren't stored today and aren't pulled by `sync/discogs_sync.py`; whether it becomes a view or a real mart with new user-entered fields is deferred to Phase T1/T2. The LLM provider for the Phase T4 classifier is deliberately undecided; a hosted one would be the first thing in this app to send data off-machine and needs its own ADR against [ADR-001](#adr-001-local-first-single-user-no-cloud-hosting).
+
+---
+
+## ADR-008: Instagram ingestion is manual-only — no scheduling, no daemon, no app-triggered runs
+
+**Status:** Accepted (2026-07-28) — planned only, nothing built yet.
+
+**Decision:** Every operation that talks to Instagram (Phase T3 ingestion, Phase T7 recheck) runs **only** as a standalone command the user types deliberately. No `cron`, no `launchd` agent, no background daemon, no triggering from the FastAPI app's request handlers or lifespan. Requests are rate-limited with delays between them, and the README carries an explicit account-risk note.
+
+**Why:** `instaloader` uses Instagram's unofficial API. Automated, regular, unattended access is exactly the traffic pattern that gets accounts flagged or banned — and the account at risk is the user's own personal one. Moderate, infrequent, human-initiated use is a materially different risk profile from a scheduled job hammering the endpoint on a timer whether or not anyone is watching. Keeping it out of the app's run loop also means a hung or throttled Instagram session can never take down the vinyl library, which is the part used live while DJing.
+
+**Implications:** No `launchd` plist, no scheduler dependency, and no "sync on startup" convenience. The user must remember to run ingestion; the Track ID UI (Phase T5) should therefore show when ingestion last ran, the same way the vinyl side shows "last synced" ([ADR-005](#adr-005-discogs-collection-sync-is-pullcache-not-live-per-search)). This constraint is not a default to be optimised away later — if it ever changes, supersede this ADR explicitly rather than quietly adding a timer.
+
+---
+
+## ADR-009: BPM and key carry separate provenance
+
+**Status:** Accepted (2026-08-19)
+
+**Decision:** `BpmKeyData.source` is replaced by `bpm_source` and `key_source`. Each field records where its own value came from, and the UI badges them independently. Manual entry writes only the fields actually supplied, so a track can legitimately hold a hand-counted BPM alongside a synced key.
+
+**Why:** The single `source` column assumed both values always arrived together from the same place. In practice they don't. The enrichment pipeline already produced rows with a BPM and no key (12 of them in the live collection — GetSongBPM knows the tempo but not the key for plenty of records), and at the decks the common case is the reverse: you count the BPM by ear and have no idea of the key. With one column there was nowhere to say "this half is mine, this half came from a database", so the edit form demanded both fields at once and overwrote both on every save. That's what made manual entry laborious enough to complain about.
+
+**Implications:** A schema migration was needed (see [ADR-010](#adr-010-schema-migrations-are-hand-written-and-idempotent-run-on-startup)); the old `source` value was copied onto whichever fields were populated. Anything reading provenance reads two fields now. Enrichment fills gaps per field rather than skipping any track that has a row at all, which is what makes the mixed case reachable by sync as well as by hand. The `source` field on `Match` (the adapter return type) is unchanged — a single lookup still has one origin; the split is about what's *stored*.
+
+**Related repair:** the same change fixed a silent data bug. `to_camelot()` was an exact dictionary lookup, so any key not spelled precisely `"Bb minor"` stored `NULL` in `camelot_key`. 19 of the first 44 manual entries had a Camelot code (`4B`, `1A`) typed into the `key` column and no `camelot_key` at all. They displayed correctly — the template falls back to `key` — so nothing looked wrong. `parse_key()` now accepts Camelot codes, spelled-out accidentals ("B flat minor"), shorthand ("Bbm", "A#m"), and enharmonic spellings, and normalises everything onto one canonical spelling plus its code. The migration re-parses every stored key, and the edit form is a select of all 24 keys labelled with both notations, so the ambiguity can't recur through the UI.
+
+---
+
+## ADR-010: Schema migrations are hand-written and idempotent, run on startup
+
+**Status:** Accepted (2026-08-19)
+
+**Decision:** `db/session.py` gains a `_migrate()` step that `init_db()` calls after `create_all()`. Each migration inspects the live schema (`PRAGMA table_info`) and applies its change only if needed. No migration framework is added.
+
+**Why:** [ADR-007](#adr-007-evolve-vinyl-dj-into-a-two-domain-dj-app-vinyl--track-id) already noted the problem: `SQLModel.metadata.create_all()` only creates missing *tables*, so a model change to an existing table silently does nothing and the app runs against a stale schema. ADR-009 was the first change that actually needed a column altered rather than added, which forced the question. Alembic is the standard answer, but it brings a migrations directory, a versioning table, and a CLI step before every run — real ceremony for a single-file database on one machine with one user. Reading the schema and applying the change if it's absent is a dozen lines, needs no new dependency, and has no ordering state to get out of sync.
+
+**Implications:** Migrations must be written to be safe to run repeatedly and safe to run against a database created fresh from the current models — the test suite builds in-memory databases via `create_all` and never exercises the upgrade path, so `tests/test_migration.py` constructs the old schema explicitly to cover it. This scales to occasional column changes, not to a busy schema; if migrations start arriving regularly or need ordering between them, supersede this rather than growing a bespoke framework. Take a copy of `vinyl_library.db` before running a new migration for the first time — it's gitignored and is the only copy.
+
+---
+
+## ADR-011: Deck state lives in the database, not the browser
+
+**Status:** Accepted (2026-08-19)
+
+**Decision:** The `/decks` view's two slots are rows in a `deckslot` table. Loading a track is a POST; the decks page polls `/decks/panel` every two seconds to pick up changes.
+
+**Why:** The point of the view is to have it open *while* browsing the library — ideally in its own window on a second screen, since that's how it gets used at the decks. Browser-local state (sessionStorage) can't do that: a decks window and a library window are separate documents, so a track loaded in one would be invisible to the other, and the decks page would have to become a self-contained search UI to be usable at all. Server state makes the windows share one source of truth, and survives a reload mid-set. The cost is a poll, which on localhost against two rows is nothing.
+
+**Implications:** Deck contents persist across restarts — a deliberate choice, since what you had cued is still what's on the platter when you come back. Nothing is seeded: a missing row means an empty deck, so tests and fresh databases need no fixture. If a third surface ever wants live updates, the poll is the thing to replace (SSE), not the storage decision. Deck buttons appear on every track row in the app, so loading works from wherever you happen to be browsing.
+
+---
+
+## ADR-012: Manual values are authoritative; disagreements go to a queue
+
+**Status:** Accepted (2026-08-19) — makes explicit what [ADR-003](#adr-003-tiered-bpmkey-data-strategy--beatport-primary-getsongbpm-fallback-local-audio-analysis-last-resort-manual-override-always-available) always intended.
+
+**Decision:** Enrichment never overwrites a value whose source is `manual`. When a source proposes something materially different (BPM by more than 0.5, or a different Camelot code), the proposal is written to a `bpmkeyconflict` row and surfaced on `/conflicts`, where it's accepted or rejected by hand. Non-manual values are left alone silently.
+
+**Why:** ADR-003 promised manual values would never be clobbered, but the protection was accidental — the pipeline skipped any track that already had a `BpmKeyData` row, regardless of source. That guard disappeared the moment the pipeline started filling fields individually (ADR-009), so it had to become a real check. The queue exists because the two obvious alternatives are both wrong: applying the proposal throws away work done by ear at the decks, and discarding it silently means never finding out that a database reads your 128 as 64 — which is usually a half/double-time detection artefact, but is occasionally a genuine miscount worth knowing about.
+
+**Implications:** Conflicts are matched on the proposed value regardless of status, so a rejected proposal doesn't reappear on every subsequent sync. Resolved rows are kept rather than deleted, since that history is what makes the deduplication work. A tolerance is needed for BPM because sources report whole numbers; keys are compared as Camelot codes so enharmonic spellings ("Eb minor" vs "D# minor") don't register as disagreements.
+
+---
+
+## ADR-013: "Date added" is stored from the Discogs collection listing, not inferred
+
+**Status:** Accepted (2026-08-20)
+
+**Decision:** `Release.date_added` is a real column, populated from the `date_added` field on the Discogs *collection listing*. Sorting the library defaults to it, newest first.
+
+**Why:** Nothing already stored could stand in. `discogs_synced_at` is when the row was last pulled — after a full sync every release carries near-identical values, so ordering by it is arbitrary. `Release.id` is a Discogs release id, unrelated to when the record was acquired. `year` is the pressing year, not the purchase. And the value can't be derived later: the per-release detail endpoint has no notion of when *you* got a record, only the collection listing does — which `sync/discogs_sync.py` was fetching and discarding, keeping just the ids.
+
+**Implications:** Rows synced before this existed are NULL until a re-sync; SQLite sorts NULL lowest, so newest-first sinks them rather than floating them, and no `NULLS LAST` clause is needed. The listing pass now commits dates to existing rows before the slow per-release detail loop, so the sort works seconds after a sync starts instead of a minute later, and survives an interrupted run. Sorting by "release date" deliberately uses the existing `year` rather than adding Discogs' full `released` string: `year` is what the UI already displays, and a sort that disagrees with the visible value would be worse than a coarse one.
+
+**Knock-on:** the sort governs the track list as well as the release list, which demotes BPM to a tiebreak — so a BPM-range dig no longer comes out in tempo order the way it did when that view was built. Adding "BPM" as a fourth sort option is the fix if that proves annoying in use; it was left out because only three options were asked for.

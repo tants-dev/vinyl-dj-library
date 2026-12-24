@@ -90,7 +90,7 @@ def test_filter_options_ignores_releases_with_no_year_or_genre(session):
 
 def test_index_page_shows_browsable_list_by_default(session, client):
     _seed_releases(session)
-    resp = client.get("/")
+    resp = client.get("/vinyl")
     assert "Strobe" in resp.text
     assert "Born Slippy" in resp.text
     assert 'href="/release/1"' in resp.text
@@ -98,7 +98,7 @@ def test_index_page_shows_browsable_list_by_default(session, client):
 
 def test_index_page_filter_dropdowns_populated(session, client):
     _seed_releases(session)
-    resp = client.get("/")
+    resp = client.get("/vinyl")
     assert "Electronic" in resp.text
     assert "2009" in resp.text
     assert "deadmau5" in resp.text
@@ -137,5 +137,5 @@ def test_search_endpoint_year_filter_via_query_params(session, client):
 
 
 def test_index_page_with_empty_collection_shows_no_releases_message(session, client):
-    resp = client.get("/")
+    resp = client.get("/vinyl")
     assert "No releases match these filters." in resp.text

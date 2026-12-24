@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-  <p><a href="/" style="color:var(--muted);">&larr; back to search</a></p>
+  <p><a href="/vinyl" class="back-link">&larr; back to library</a></p>
 
   {% if featured_track %}
     <div class="featured-track">
@@ -39,6 +39,7 @@
         </a>
         {% set editable = (not featured_track) or (track.id != featured_track.id) %}
         {% include "partials/bpm_key_cell.html" %}
+        {% with track_id = track.id %}{% include "partials/deck_buttons.html" %}{% endwith %}
         <a href="/tap-bpm?track_id={{ track.id }}" class="analyse-row-btn" title="Analyse this track">Analyse</a>
       </div>
     {% endfor %}

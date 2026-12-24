@@ -147,7 +147,13 @@ def test_resyncing_preserves_track_id_and_does_not_orphan_bpm_key_data(
 
     # Manually enrich it, the way a user would via the UI.
     session.add(
-        BpmKeyData(track_id=original_track_id, bpm=128.0, key="A minor", source="manual")
+        BpmKeyData(
+            track_id=original_track_id,
+            bpm=128.0,
+            key="A minor",
+            bpm_source="manual",
+            key_source="manual",
+        )
     )
     session.commit()
 
@@ -164,7 +170,7 @@ def test_resyncing_preserves_track_id_and_does_not_orphan_bpm_key_data(
     bpm_key = session.get(BpmKeyData, original_track_id)
     assert bpm_key is not None
     assert bpm_key.bpm == 128.0
-    assert bpm_key.source == "manual"
+    assert bpm_key.bpm_source == "manual"
 
 
 def test_resyncing_updates_changed_release_fields_in_place(session, monkeypatch):

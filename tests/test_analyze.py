@@ -124,7 +124,8 @@ def test_track_search_artist_ranked_before_release_title(session, client):
 def test_track_search_includes_existing_bpm_and_camelot_key(session, client):
     _, tracks = _seed(session, tracks=[{"title": "Test Track"}])
     session.add(BpmKeyData(
-        track_id=tracks[0].id, bpm=130.0, key="A minor", camelot_key="8A", source="getsongbpm"
+        track_id=tracks[0].id, bpm=130.0, key="A minor", camelot_key="8A",
+        bpm_source="getsongbpm", key_source="getsongbpm"
     ))
     session.commit()
 
@@ -136,7 +137,8 @@ def test_track_search_includes_existing_bpm_and_camelot_key(session, client):
 def test_track_search_falls_back_to_key_when_no_camelot(session, client):
     _, tracks = _seed(session, tracks=[{"title": "Test Track"}])
     session.add(BpmKeyData(
-        track_id=tracks[0].id, bpm=130.0, key="A minor", camelot_key=None, source="manual"
+        track_id=tracks[0].id, bpm=130.0, key="A minor", camelot_key=None,
+        bpm_source="manual", key_source="manual"
     ))
     session.commit()
 

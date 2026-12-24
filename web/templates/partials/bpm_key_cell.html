@@ -1,11 +1,27 @@
 {% set editable = editable if editable is defined else true %}
+{% set data = track.bpm_key %}
+{% set SOURCE_LABELS = {'getsongbpm': 'GetSongBPM', 'local_analysis': 'Analyzed', 'manual': 'Manual', 'beatport': 'Beatport'} %}
 <div class="bpm-key" {% if editable %}id="bpm-key-{{ track.id }}"{% endif %}>
-  {% if track.bpm_key and track.bpm_key.bpm %}
-    <div class="bpm">{{ "%.0f"|format(track.bpm_key.bpm) }}</div>
-    {% set SOURCE_LABELS = {'getsongbpm': 'GetSongBPM', 'local_analysis': 'Analyzed', 'manual': 'Manual', 'beatport': 'Beatport'} %}
+  {% if data and (data.bpm or data.key) %}
+    {% if data.bpm %}
+      <div class="bpm">
+        {{ "%.0f"|format(data.bpm) }}
+        {% if data.bpm_source %}
+          <span class="source-badge source-{{ data.bpm_source }}">{{ SOURCE_LABELS.get(data.bpm_source, data.bpm_source) }}</span>
+        {% endif %}
+      </div>
+    {% else %}
+      <div class="bpm bpm-missing">&mdash;</div>
+    {% endif %}
     <div class="key">
-      {{ track.bpm_key.camelot_key or track.bpm_key.key or "" }}
-      <span class="source-badge source-{{ track.bpm_key.source }}">{{ SOURCE_LABELS.get(track.bpm_key.source, track.bpm_key.source) }}</span>
+      {% if data.camelot_key or data.key %}
+        {{ data.camelot_key or data.key }}
+        {% if data.key_source %}
+          <span class="source-badge source-{{ data.key_source }}">{{ SOURCE_LABELS.get(data.key_source, data.key_source) }}</span>
+        {% endif %}
+      {% else %}
+        <span class="value-missing">no key yet</span>
+      {% endif %}
     </div>
   {% else %}
     <div class="key">no BPM/key yet</div>
@@ -17,23 +33,30 @@
     hx-ext="json-enc"
     hx-target="#bpm-key-{{ track.id }}"
     hx-swap="outerHTML"
-    {% if track.bpm_key and track.bpm_key.bpm %}hx-confirm="Overwrite existing data ({{ track.bpm_key.bpm|int }} BPM, {{ track.bpm_key.camelot_key or track.bpm_key.key }})?"{% endif %}
+    {# What this track holds by hand, so web/static/bpm-key-form.js can ask
+       about an overwrite only when one is actually happening. Synced values
+       aren't listed: they cost nothing to re-derive, and confirming over them
+       every time is friction mid-set. #}
+    {% if data and data.bpm_source == 'manual' and data.bpm %}data-manual-bpm="{{ data.bpm }}"{% endif %}
+    {% if data and data.key_source == 'manual' and data.camelot_key %}data-manual-key="{{ data.camelot_key }}"{% endif %}
   >
     <input
       type="number"
       step="0.1"
       name="bpm"
       placeholder="BPM"
-      required
-      value="{{ track.bpm_key.bpm if track.bpm_key and track.bpm_key.bpm else '' }}"
+      value="{{ data.bpm if data and data.bpm else '' }}"
     >
-    <input
-      type="text"
-      name="key"
-      placeholder="Key, e.g. A minor"
-      required
-      value="{{ track.bpm_key.key if track.bpm_key and track.bpm_key.key else '' }}"
-    >
+    {# A select rather than a text field: it's quicker with a thumb at the
+       decks, and it makes "how do I write B flat?" impossible to get wrong.
+       Both notations are shown because the app displays Camelot but the
+       records are labelled in standard keys. #}
+    <select name="key">
+      <option value="">&mdash; key &mdash;</option>
+      {% for label, code in key_options %}
+        <option value="{{ code }}" {% if data and data.camelot_key == code %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
     <button type="submit">Save</button>
   </form>
   {% endif %}

@@ -6,6 +6,8 @@ What actually exists in this repo right now. Unlike [ARCHITECTURE_TARGET.md](ARC
 
 The repo is on GitHub at [tants-dev/vinyl-dj-library](https://github.com/tants-dev/vinyl-dj-library) (**public** — required for the GetSongBPM API key's mandatory backlink, see README.md Credits). The app boots, serves requests, and now holds the user's real Discogs collection: **42 releases, 348 tracks**, synced from the real account, with **111 tracks (~32%) auto-enriched** with real BPM/key data from GetSongBPM. Both `DISCOGS_TOKEN`/`DISCOGS_USERNAME` and `GETSONGBPM_API_KEY` are configured locally in `.env` (gitignored, never committed).
 
+**As of Phase T0 (2026-07-29) the app is branded "DJ" and has two front doors.** `/` is a landing page; the vinyl library is at `/vinyl`; `/track-id` is a placeholder with no functionality behind it yet. Only the vinyl domain actually does anything — everything in [ROADMAP.md](ROADMAP.md) Part 2 beyond T0 (ingestion, schema, resolution, review UI, crossover matching) is **unbuilt**. The shell alias is now `dj`, but the repo, directory, package name, port (8000) and DB file (`vinyl_library.db`, tables `release` / `track` / `bpmkeydata`) are all unchanged — see [ADR-007](DECISIONS.md#adr-007-evolve-vinyl-dj-into-a-two-domain-dj-app-vinyl--track-id).
+
 ```
 vinyl-dj-library/
   CLAUDE.md
@@ -17,30 +19,79 @@ vinyl-dj-library/
     ARCHITECTURE_TARGET.md
     DECISIONS.md
   db/
-    models.py        -- Release, Track, BpmKeyData (SQLModel) — matches target schema
-    session.py        -- SQLite engine + init_db(), auto-creates tables on app startup
+    models.py        -- Release, Track, BpmKeyData, BpmKeyConflict, DeckSlot (SQLModel).
+                          Release.date_added is when the record entered the Discogs
+                          collection, and is what the default library sort orders on
+                          — distinct from discogs_synced_at, which is near-identical
+                          across the whole collection after a full sync and so is
+                          useless for ordering.
+    session.py        -- SQLite engine + init_db(), auto-creates tables on app startup,
+                          then runs _migrate(): hand-written, idempotent schema
+                          migrations guarded on PRAGMA table_info (ADR-010). Currently
+                          splits the old single `source` column into bpm_source/
+                          key_source, adds Release.date_added, and re-parses every
+                          stored key into canonical notation + Camelot code. Safe to run repeatedly and on a
+                          fresh DB; tests build in-memory DBs via create_all and never
+                          hit this path, so tests/test_migration.py builds the old
+                          schema explicitly to cover it.
   api/
-    main.py            -- FastAPI app, mounts routers + static files, renders index page.
-                          Computes "last synced" as max(Release.discogs_synced_at)
-                          across the collection (was hardcoded to None — real bug,
-                          status bar always said "Not synced yet" even after a real sync).
+    main.py            -- FastAPI app (title "DJ"), mounts routers + static files.
+                          Owns GET / only: the landing page routing to the two
+                          domains. The vinyl index handler used to live here and
+                          moved to routes/vinyl.py in Phase T0.
     routes/
-      search.py         -- GET /search (htmx partial, queries local SQLite). Branches on
-                              whether q is empty: empty -> browse_releases() (the default
-                              release list, filterable by year/genre/artist via query
-                              params); non-empty -> track-level search as before, now
-                              linking each result to /track/{id} instead of /release/{id}.
-                              year is accepted as a raw string and parsed manually, not
-                              as Optional[int] -- FastAPI 422s on year="" (an unselected
-                              <select> submits empty string, not an absent param), a real
-                              bug only caught by testing the actual route, not by calling
-                              browse_releases() directly in tests.
+      vinyl.py          -- GET /vinyl (the vinyl library: search form, browse list,
+                              filter dropdowns, sync/enrich buttons). Was GET / until
+                              Phase T0. Takes the same filter query params as /search
+                              and renders through the same results_context(), so a
+                              filtered URL renders already filtered with its controls
+                              set to match -- that's what makes filters survive
+                              navigating away and back. Computes "last synced" as
+                              max(Release.discogs_synced_at) across the collection
+                              (was hardcoded to None — real bug, status bar always
+                              said "Not synced yet" even after a real sync).
+      track_id.py       -- GET /track-id. Placeholder page, no logic behind it.
+                              Real UI arrives in Phase T5.
+      conflicts.py      -- GET /conflicts (review queue: values an automated source
+                              disputes, "yours vs theirs" per field);
+                              POST /conflicts/{id}/accept | /reject. Also exports
+                              open_conflict_count(), used by the vinyl status bar.
+      decks.py          -- GET /decks (two decks + mixer strip); GET /decks/panel
+                              (the polled partial); POST /decks/{1|2}/load, /clear,
+                              and /decks/swap. Pure helpers split_position() ("B2" ->
+                              side B / track 2) and pitch_percent() (what the pitch
+                              fader has to do to match the other deck) are unit-tested
+                              directly.
+      search.py         -- GET /search (htmx partial, queries local SQLite). Result shape
+                              is chosen by results_context(): no q and no BPM bound ->
+                              browse_releases() (release rows, filterable by year/genre/
+                              artist); any q or any BPM bound -> search_tracks() (flat
+                              track rows). Both shapes share _sort_order(): recently
+                              added (default), artist A-Z, or release date, with
+                              artist/title as the tiebreak and BPM demoted to a
+                              further tiebreak on track rows. No NULLS LAST is needed
+                              anywhere -- SQLite sorts NULL lowest, so descending
+                              "newest first" already sinks missing dates and years.
+                              BPM lives
+                              on the track, not the release, so a range can't be answered
+                              with the release list. All filter params are accepted as raw
+                              strings and parsed in parse_filters(), not as Optional[int]
+                              -- FastAPI 422s on year="" (an unselected <select> submits
+                              empty string, not an absent param), a real bug only caught by
+                              testing the actual route, not by calling browse_releases()
+                              directly in tests. The same applies to the empty number
+                              inputs the BPM range submits.
       release.py        -- GET /release/{id} (full release page, no featured track)
       track.py            -- GET /track/{id} (same release.html template, with that one
                               track passed as featured_track so it renders prominently at
                               the top with its own manual-entry form, full release/
                               tracklist underneath); PATCH /track/{id}/bpm-key (manual
-                              override, fully functional)
+                              override, fully functional). The PATCH is a *partial*
+                              update: supply a BPM, a key, or both, and a blank field is
+                              left as it was rather than nulled. Writing one field stamps
+                              only that field's source, which is what allows a
+                              hand-counted BPM alongside a synced key. 400s if both are
+                              blank or if the key can't be parsed.
       sync.py            -- POST /sync (wired to sync/discogs_sync.py, fully functional;
                               catches httpx.HTTPError so a Discogs failure shows a
                               message instead of a 500)
@@ -60,7 +111,14 @@ vinyl-dj-library/
                           (42 releases, 348 tracks). Two-step fetch: paginate the
                           collection-folder listing for release ids, then GET full
                           release detail per id (only the detail endpoint has the
-                          tracklist). Release upserted by Discogs id; Track upserted
+                          tracklist). The listing pass also keeps each item's
+                          date_added -- only available there, since the detail
+                          endpoint knows nothing about when *you* got the record --
+                          and commits those to existing rows *before* the slow detail
+                          loop, so sorting by date added works within a second or two
+                          of hitting Sync rather than after the full minute-plus run,
+                          and survives the detail pass being interrupted.
+                          Release upserted by Discogs id; Track upserted
                           by (release_id, position), specifically NOT delete-and-
                           reinsert, so re-syncing never orphans a previously
                           enriched track's BpmKeyData by giving it a new row id
@@ -75,14 +133,31 @@ vinyl-dj-library/
   enrich/
     pipeline.py        -- tries sources in priority order; a source raising an
                           HTTP error mid-batch is logged and skipped rather
-                          than aborting the rest of the tracks. Falls back to the
+                          than aborting the rest of the tracks. Now selects tracks
+                          missing a BPM, a key, or both (not just tracks with no row
+                          at all) and fills the two fields independently, so a track
+                          with a hand-counted BPM finally gets its key. A field whose
+                          source is "manual" is never overwritten; a materially
+                          different proposal (BPM by >0.5, or a different Camelot code)
+                          becomes a BpmKeyConflict row for review instead (ADR-012).
+                          Conflicts deduplicate on the proposed value regardless of
+                          status, so a rejected proposal doesn't return every sync. Falls back to the
                           track's release.artists when Track.artists is None
                           (true for any non-compilation vinyl) — this was a real
                           bug found by running enrichment against the actual
                           collection: every lookup was silently searching with an
                           empty artist string and getting 0/348 matches before the
                           fix, 111/348 after.
-    camelot.py           -- standard key -> Camelot wheel notation, fully implemented
+    camelot.py           -- key parsing + Camelot wheel notation. parse_key() accepts
+                          Camelot codes ("4B", "11a"), spelled-out accidentals
+                          ("B flat minor"), shorthand ("Bbm", "A#m", "am"), unicode
+                          accidentals, and a bare root (reads as major), and normalises
+                          all of it onto one canonical spelling plus its code. Enharmonic
+                          spellings collapse via pitch class, because _CAMELOT_MAP mixes
+                          sharp and flat spellings (3B is "Db major" but 12A is "C# minor").
+                          to_camelot() is now a thin wrapper. KEY_OPTIONS is the 24 keys as
+                          (label, code) pairs for the edit form's select, registered as a
+                          Jinja global in api/main.py.
     sources/
       beatport.py         -- stub, blocked on Beatport partner approval
       getsongbpm.py        -- fully implemented and verified live with a real
@@ -107,9 +182,12 @@ vinyl-dj-library/
                           "local_analysis", confidence). Requires optional 'audio'
                           extra (pip install librosa).
   web/
-    templates/          -- Jinja2: base, index (browsable release list + filters + search),
+    templates/          -- Jinja2: base, home (landing page, two domain cards),
+                              index (the vinyl library: browsable release list +
+                              filters + search), track_id (placeholder),
                               release detail (also doubles as the track-detail page when a
-                              featured_track is passed)
+                              featured_track is passed), decks (two decks + its own
+                              search box), conflicts (the review queue)
       partials/
         bpm_key_cell.html -- shared BPM/key display + inline edit form. Takes an optional
                               editable flag (defaults true) so the same track's BPM/key can
@@ -119,6 +197,14 @@ vinyl-dj-library/
                               element — only the featured instance is editable/has an id.
         release_list.html  -- the browsable release list (used both for the index page's
                               default view and the filtered /search?q= response)
+        results.html      -- track rows. A div rather than one big <a>, because the deck
+                              buttons can't legally sit inside an anchor.
+        deck_buttons.html  -- the shared "load onto deck 1/2" control, included by
+                              results.html and release.html. Posts with hx-swap="none":
+                              the decks view polls, and is usually another window.
+        decks_panel.html  -- both decks plus the mixer strip between them. Swapped
+                              wholesale by every deck action and by the 2s poll, so the
+                              two sides and the pitch figures can never disagree.
     static/
       htmx.min.js        -- vendored locally (not a CDN reference) so search stays offline
       htmx-json-enc.js    -- vendored htmx extension, lets the edit form POST JSON bodies
@@ -134,12 +220,29 @@ vinyl-dj-library/
                               fields. assignToTrack() reads from those fields and sends
                               PATCH /track/{id}/bpm-key with the correct source
                               (local_analysis for clip, manual for tap/typed).
+      filters.js          -- keeps the library's filters alive across navigation:
+                              history.replaceState so the address bar matches the
+                              filters (browser Back works) plus sessionStorage to
+                              rewrite the "back to search" and "Vinyl" links (plain
+                              hrefs that know nothing about the filters). Two
+                              mechanisms because they cover different routes back in.
+                              Also owns clearFilters().
+      decks.js            -- flashes a deck-load button on success. Needed because the
+                              load swaps nothing on the page it was clicked from.
+      bpm-key-form.js      -- overwrite confirmation for the BPM/key edit form,
+                              replacing a static hx-confirm. With partial saves the
+                              static version was simply wrong — it fired whenever the
+                              track held any manual value, so adding a key prompted
+                              "overwrite 138 BPM?" about a field left deliberately
+                              blank. Hooks htmx:confirm and asks only about fields
+                              actually being changed, and only about values entered by
+                              hand (a synced value costs nothing to re-derive).
       style.css
 ```
 
-A "Quit" button is fixed in the top-right corner on every page (added to `base.html`), confirms before firing, and POSTs to `/shutdown`. A "Tap BPM" link sits in the top-left corner on every page, linking to `/tap-bpm` (`web/templates/tap_bpm.html`) — a live tap-tempo counter for records with no BPM data at all anywhere (the fastest manual fallback while standing at the decks), plus a "Currently playing" section stubbed "coming soon" reserved for a future mic-based live-analysis feature that's meant to live on the same page, above the tap counter.
+A "Quit" button is fixed in the top-right corner on every page (added to `base.html`), confirms before firing, and POSTs to `/shutdown`. A `.nav-links` cluster is fixed in the top-left corner on every page holding four links — **Home** (`/`), **Vinyl** (`/vinyl`), **Decks** (`/decks`) and **Analyse** (`/tap-bpm`). Before Phase T0 this was a single fixed-position "Analyse" link; it's now a flex row, and the vinyl and Track ID pages also carry an inline "← back to home" link. Every link back into the library says "← back to library" and points at `/vinyl` (they pointed at `/` when the library lived there, and said "back to search" until 2026-08-20 — stale wording, since the page is a browsable filterable collection and filter persistence returns you to the view you left, not an empty search box). The nav says **Vinyl** rather than "Library" deliberately: the top-level nav names the two domains, and pairs with the **Track ID** link that Phase T5 will add. The Analyse link goes to `web/templates/tap_bpm.html` — a live tap-tempo counter for records with no BPM data at all anywhere (the fastest manual fallback while standing at the decks), plus a "Currently playing" section stubbed "coming soon" reserved for a future mic-based live-analysis feature that's meant to live on the same page, above the tap counter.
 
-**Tests:** `tests/` has 163 pytest cases covering everything with real logic — `enrich/camelot.py` (exhaustive Camelot wheel mapping), `enrich/sources/getsongbpm.py` (request shape — title-only search, since the API doesn't filter by artist server-side; artist-matching is exact-normalized, not substring, with a regression test for the "Air"/"Fairground Attraction" false-positive case; the dict-shaped "no result" response; unicode sharp-sign handling; HTTP error propagation; every enharmonic key spelling round-tripping through `to_camelot()`), `sync/discogs_sync.py` (pagination, the Release/Track upsert behavior, the Track-id-preservation-on-resync regression test, the artist-join formatting verified against real multi-artist examples, missing-credential and HTTP-error errors), `enrich/pipeline.py` (a source raising mid-batch doesn't abort the rest of the tracks; the release-artist-fallback regression test; track-level artist takes priority over release-level when both present), `api/routes/search.py`'s `browse_releases`/`get_filter_options` (year/genre/artist filtering and combinations, distinct-value dedup) plus a regression test hitting the real `/search` route (not just the helper function) with the empty-string filter params an unselected `<select>` actually sends — this is the test that would have caught the `year: Optional[int]` 422 bug if it had existed before the live-browser pass found it, `/track/{id}` GET (featured track + full release render, manual-entry form positioned before the tracklist, no duplicate `bpm-key-{id}` DOM id, only one `<a>` tag — "back to search" — on the whole page, 404), the `/search` query (matches across track/release/artist/label/catalog number, case-insensitivity, no-match and no-BPM-yet states), `/release/{id}` (happy path + 404, no featured-track block), `/track/{id}/bpm-key` PATCH (create vs. update-in-place, always stamps `source="manual"`, unrecognized-key handling, plus the htmx-vs-JSON response branch), `/sync` and `/enrich` (correct messages depending on whether any source is configured), `/shutdown` (mocks `os.kill` so the suite doesn't kill itself), and the index page's unenriched-track count. Uses an in-memory SQLite DB per test (`tests/conftest.py`, `StaticPool` + dependency override on `get_session`) — never touches the real `vinyl_library.db`. Run with `pytest` (after `pip install -e '.[dev]'`). The stub modules (`enrich/sources/beatport.py`, `enrich/audio_analysis.py`) have no tests yet — nothing to verify until they're implemented against real credentials.
+**Tests:** `tests/` has 371 pytest cases covering everything with real logic — `enrich/camelot.py` (exhaustive Camelot wheel mapping), `enrich/sources/getsongbpm.py` (request shape — title-only search, since the API doesn't filter by artist server-side; artist-matching is exact-normalized, not substring, with a regression test for the "Air"/"Fairground Attraction" false-positive case; the dict-shaped "no result" response; unicode sharp-sign handling; HTTP error propagation; every enharmonic key spelling round-tripping through `to_camelot()`), `sync/discogs_sync.py` (pagination, the Release/Track upsert behavior, the Track-id-preservation-on-resync regression test, the artist-join formatting verified against real multi-artist examples, missing-credential and HTTP-error errors), `enrich/pipeline.py` (a source raising mid-batch doesn't abort the rest of the tracks; the release-artist-fallback regression test; track-level artist takes priority over release-level when both present), `api/routes/search.py`'s `browse_releases`/`get_filter_options` (year/genre/artist filtering and combinations, distinct-value dedup) plus a regression test hitting the real `/search` route (not just the helper function) with the empty-string filter params an unselected `<select>` actually sends — this is the test that would have caught the `year: Optional[int]` 422 bug if it had existed before the live-browser pass found it, `/track/{id}` GET (featured track + full release render, manual-entry form positioned before the tracklist, no duplicate `bpm-key-{id}` DOM id, only one `<a>` tag — "back to search" — on the whole page, 404), the `/search` query (matches across track/release/artist/label/catalog number, case-insensitivity, no-match and no-BPM-yet states), `/release/{id}` (happy path + 404, no featured-track block), `/track/{id}/bpm-key` PATCH (create vs. update-in-place, per-field source stamping, BPM-only and key-only saves, blank fields reading as omitted rather than as a clear, both-blank and unparseable-key rejection, plus the htmx-vs-JSON response branch), `/sync` and `/enrich` (correct messages depending on whether any source is configured), `/shutdown` (mocks `os.kill` so the suite doesn't kill itself), and the index page's unenriched-track count. Newer suites: `tests/test_camelot.py` (every notation `parse_key` accepts, enharmonic normalisation, junk rejection, and that canonical output re-parses to itself — the migration re-runs it over every stored key on each startup), `tests/test_migration.py` (builds the *old* schema explicitly, since the fixtures below always start from current models, and covers the column split, per-field backfill, the Camelot-in-`key` repair, idempotency, and no-op on fresh/empty databases), `tests/test_bpm_filter.py` (range bounds, combining with the other filters, ordering, tracks with no BPM excluded, and `/vinyl` rendering a filtered URL already filtered with its controls set to match), `tests/test_decks.py` (`split_position` and `pitch_percent` as pure functions, plus load/clear/swap, the same record on both decks, empty slots, and that there's no third deck), and `tests/test_conflicts.py` (accept writes through and stores the key canonically, reject leaves the stored value alone, resolved rows are kept rather than deleted). Uses an in-memory SQLite DB per test (`tests/conftest.py`, `StaticPool` + dependency override on `get_session`) — never touches the real `vinyl_library.db`. Run with `pytest` (after `pip install -e '.[dev]'`). The stub modules (`enrich/sources/beatport.py`, `enrich/audio_analysis.py`) have no tests yet — nothing to verify until they're implemented against real credentials.
 
 **Verified working** (manually tested by booting `uvicorn api.main:app` and curling each route, several real browser passes via the preview tool, and full runs against the real Discogs account):
 - `GET /` renders the browsable release list by default (all 42 real releases, cover art, label/catalog/year), with year/genre/artist filter dropdowns populated from the real collection's actual distinct values — confirmed live that selecting "Electronic" correctly narrows the list.
@@ -159,7 +262,7 @@ A "Quit" button is fixed in the top-right corner on every page (added to `base.h
 **Not yet real:**
 - No Beatport partner access — that source adapter is still a stub.
 - Local audio analysis (`librosa`) is an optional extra, not installed by default, and unimplemented.
-- It's not yet guaranteed that re-running enrichment can't clobber a manual value for a *different* source's match — the pipeline currently only enriches tracks with no `BpmKeyData` row at all (any existing row, manual or otherwise, blocks re-enrichment), which satisfies the "never clobber manual" requirement as a side effect but hasn't been tested against a real overwrite scenario.
+- Harmonic (Camelot) compatibility filtering and highlighting — deliberately not built. The key is displayed everywhere including on each deck, but never interpreted.
 - Negative-result caching isn't implemented — re-running `/enrich` re-attempts the 237 unmatched tracks from scratch every time rather than remembering they failed last run.
 
 **Known environment gap:** [ARCHITECTURE_TARGET.md](ARCHITECTURE_TARGET.md) specifies Python 3.12+, but the only Python available on this machine is system Python 3.9.6 (no `pyenv`/`uv`/Homebrew found). The project currently targets `>=3.9` in `pyproject.toml` so it actually runs here. This works fine for everything built so far, but should be revisited — see [DECISIONS.md](DECISIONS.md) ADR-006.
@@ -183,3 +286,23 @@ A "Quit" button is fixed in the top-right corner on every page (added to `base.h
 - *(2026-06-25)* Built local audio analysis and redesigned the analyze page. Probed Deezer as a BPM data source (85% artist match rate, 0% BPM fill — Deezer's BPM field is not populated in their API; dead end). Decided on local librosa analysis as the practical path for the remaining ~68% unmatched tracks. Implemented `enrich/audio_analysis.py`: `librosa.beat.beat_track(start_bpm=120)` for BPM (start_bpm biases toward common DJ tempos, reducing half/double-time misdetection), Krumhansl-Schmuckler chroma correlation for key (24 pitch classes, ~70% accuracy on tonal music). Added `POST /analyze-clip` (WAV upload → tempfile → librosa → {bpm, key, camelot, confidence}) and `GET /track-search?q=` (JSON track search sorted by title > artist > release priority, includes existing_bpm/existing_key for the overwrite confirmation flow) in `api/routes/analyze.py`. Chose Web Audio API `ScriptProcessorNode` → in-browser WAV encoding instead of MediaRecorder to avoid an ffmpeg dependency (MediaRecorder outputs WebM/MP4 which librosa can't read without ffmpeg; raw PCM → 44-byte RIFF header → Blob('audio/wav') needs no server-side dep). BPM result is an editable `<input type="number">` flanked by ÷2/×2 buttons so the user can correct the common half/double-time error (confirmed on a real Overmono track: librosa returned 86 instead of 130). Added colour-coded source provenance badges on every BPM/key cell (getsongbpm=blue, local_analysis=purple, manual=amber, beatport=orange) and overwrite confirmation (hx-confirm on the htmx edit form, window.confirm() in JS). Renamed the nav link from "Tap BPM" to "Analyze". Added "Analyze this track" link on the featured-track banner and made tracklist rows clickable links to /track/{id}. Extended `PATCH /track/{id}/bpm-key` to accept an optional `source` field (defaults "manual"). Redesigned the /tap-bpm page into a unified analysis page: "Now analyzing: [Track] — [Artist]" header when arriving via ?track_id=X; Record Clip and Tap Tempo panels side by side in a flex grid; shared "Save to track" section at the bottom with editable BPM + Key fields (auto-populated from whichever tool runs), a direct Save button for the preset track, and a search for any other track. "Use this BPM →" button on the tap panel (appears after ≥2 taps) feeds the tapped BPM into the shared save section with source="manual". Source set to local_analysis for clip results, manual for tap/typed values. Verified end-to-end in preview: both the track-filtered (?track_id=1) and unfiltered views, Use-this-BPM button, and full layout.
 - *(2026-06-22)* Benchmarked the connection-pooling idea before committing to it: a standalone script timing 20 real tracks both ways (bare `httpx.get()` per call vs. one reused `httpx.Client()`) measured ~173ms/request unpooled vs ~68ms/request pooled — 2.5x faster, projecting ~41s vs ~16s for the full 237-track backlog. (The multi-minute live run from the previous entry doesn't match either number — almost certainly the headless preview-browser tab getting throttled/backgrounded during idle stretches between tool calls, not a true reflection of server processing speed; stopped that stale background request before benchmarking to avoid contaminating the measurement.) Implemented the fix: `enrich/sources/getsongbpm.py` now lazily creates one module-level `httpx.Client` and reuses it across every `lookup()` call instead of opening a fresh connection each time. Re-verified against 20 *different* real tracks through the actual fixed `lookup()` function (not the standalone benchmark script): 77ms/request, matching the benchmark's pooled number. Tests rewritten to patch `getsongbpm._get_client` (returning a fake client) instead of `httpx.get` directly, plus a new test asserting repeated `lookup()` calls reuse the identical client instance. 159 total.
 - *(2026-06-22)* User triage of remaining open items: fix the stale "Not synced yet" status (done — see below); negative-result caching explicitly deferred pending a decision on adding another BPM/key data source for the 237 still-unresolved tracks; BPM-range/Camelot-key filtering explicitly deprioritized for now. Fixed `api/main.py`'s `index()`: `last_synced` was hardcoded to `None`, so the status bar always said "Not synced yet" even with a fully synced real collection — now computed as `max(Release.discogs_synced_at)`, confirmed live showing the real timestamp. Built a new live tap-tempo BPM page (`GET /tap-bpm`, `web/templates/tap_bpm.html`, `web/static/tap-bpm.js`), reachable via a "Tap BPM" link added to `base.html` (top-left, every page) — the fastest manual way to get a usable BPM for a record with no data anywhere, while standing at the decks: tap or press space in time with the beat, rolling average of the last 8 taps, auto-resets after a 2s gap so an interruption doesn't corrupt the running average. Verified live with simulated precisely-timed taps (500ms apart → 119.6 BPM vs. an exact target of 120) and the gap-reset behavior (2.5s gap correctly discarded the prior tap instead of computing a bogus ~24 BPM). The page also has a "Currently playing" section stubbed "coming soon", reserved for a planned future mic-based live-analysis feature meant to sit above the tap counter on the same page. 7 net new/changed tests (163 total).
+- *(2026-07-29)* **Phase T0 — the app became "DJ" with two front doors.** `/` is now a landing page (`web/templates/home.html`) with a card per domain; the vinyl library moved to `/vinyl`, its handler relocated from `api/main.py` to a new `api/routes/vinyl.py` (taking `_format_last_synced` with it) so both domains are symmetrical route modules; `/track-id` is a placeholder (`api/routes/track_id.py`). Navigation reworked: the single fixed "Analyse" link in `base.html` became a `.nav-links` flex cluster (Home / Vinyl / Analyse), with inline "← back to home" links on the vinyl and Track ID pages, and the two "← back to search" links repointed from `/` to `/vinyl`. Branding changed in 4 places ("Vinyl DJ Library" → "DJ"; the vinyl page's own `<h1>` is now "Vinyl Library"). Shell alias `vinyl-dj` → `dj`. **No vinyl logic touched, no DB or schema change** — the repo name, package name, port 8000, DB file and table names all stayed put per [ADR-007](DECISIONS.md#adr-007-evolve-vinyl-dj-into-a-two-domain-dj-app-vinyl--track-id). Verified live against the real collection: `/vinyl` renders all 42 releases with cover art and the true "Last synced: 2026-07-27 18:31 UTC", htmx search returns tracks with BPM + Camelot keys, no console or server errors, nav clears the Quit button at a 375px viewport. Tests: 9 `client.get("/")` calls repointed to `/vinyl`, `test_track_detail.py`'s exact-anchor-set assertion extended for the new nav links, new `tests/test_home.py` (8 cases). Also fixed a **pre-existing** failing test — `test_tap_bpm_with_track_id_shows_preset_save_button` asserted copy ("Or save to a different track:") that lost its "Or " back in commit `a851a07`; stale assertion, not a real bug. 216 total, all passing. Known pre-existing issue left alone: the vinyl page's `.filter-bar` overflows horizontally below ~500px.
+- *(2026-08-19)* **Post-gig fixes from a real session at the decks, plus the Decks view.** Driven by using the app live while playing.
+  - **Manual entry no longer demands both fields.** The edit form marked BPM and key `required` and the endpoint overwrote both on every save, so a record whose tempo you'd counted but whose key you hadn't worked out couldn't be saved at all. `PATCH /track/{id}/bpm-key` is now a partial update, and provenance split into `bpm_source`/`key_source` so the mixed case is representable ([ADR-009](DECISIONS.md#adr-009-bpm-and-key-carry-separate-provenance)). Verified live: saved 138 BPM with no key onto a real track, then added the key separately and confirmed the BPM and its provenance survived.
+  - **Found a silent data bug while investigating the key field.** `to_camelot()` was an exact dict lookup, so anything not spelled precisely `"Bb minor"` stored `NULL` in `camelot_key`. Inspecting the live DB: **19 of the 44 manual entries** had a Camelot code (`4B`, `1A`, `12A`) typed into the `key` column with no `camelot_key`. They *looked* fine because the template falls back to `key`, so nothing surfaced it. `parse_key()` now accepts Camelot codes, spelled-out accidentals, shorthand and enharmonic spellings, normalising everything onto one canonical spelling plus its code; the migration re-parsed all 19 (e.g. `4B` → `Ab major` + `4B`). The form's free-text key input became a `<select>` of all 24 keys labelled with both notations (`3A - Bb minor`), which removes the ambiguity structurally rather than by documenting it.
+  - **Needed the first real schema migration.** `create_all()` doesn't alter existing tables, so `db/session.py` gained an idempotent `_migrate()` ([ADR-010](DECISIONS.md#adr-010-schema-migrations-are-hand-written-and-idempotent-run-on-startup)). Dry-run against a copy first, then the real DB: 155 rows preserved, `source` split and dropped, all 19 keys repaired, and re-running it changes nothing.
+  - **Filters survive navigation.** Filtering to one artist and opening a record discarded the filters, so going back and forth between records by the same artist meant re-picking them every time. `/vinyl` now takes the same query params as `/search`; `web/static/filters.js` keeps the URL in sync via `replaceState` and rewrites the "back to search"/"Vinyl" links from `sessionStorage`. Verified live: filtered to 140–147 BPM, opened a track, and both routes back carried `?bpm_min=140&bpm_max=147`.
+  - **BPM range filtering**, reversing its 2026-06-22 deprioritisation at the user's request. Because BPM is per-track, any BPM bound switches the list from release rows to a flat track list ordered by BPM, showing side/position, length and key.
+  - **New `/decks` view** — two stylised 1210s either side of a mixer strip, showing BPM, vinyl side, track number, length, key, cover art and release, with the pitch percentage each deck needs to match the other. State is server-side ([ADR-011](DECISIONS.md#adr-011-deck-state-lives-in-the-database-not-the-browser)) and the page polls, so it works as its own window — verified live across two windows: loading a track in the library window appeared on the deck without touching the decks window. Pitch maths checked against real data (120 vs 140 → +16.7% / −14.3%).
+  - **New `/conflicts` queue.** ADR-003's "manual values never get clobbered" was only ever an accidental side effect of the pipeline skipping any track with an existing row — a guard that vanished the moment the pipeline started filling fields individually. It's now an explicit per-field check, with disagreements parked for review rather than applied or discarded ([ADR-012](DECISIONS.md#adr-012-manual-values-are-authoritative-disagreements-go-to-a-queue)).
+  - **A live browser pass caught something the tests couldn't.** The edit form's static `hx-confirm` fired whenever the track held *any* manual value, so adding a key prompted "overwrite 138 BPM?" about a BPM field left deliberately blank — precisely the friction the partial-save work was meant to remove. Replaced with `web/static/bpm-key-form.js`, which hooks `htmx:confirm` and asks only about fields actually being changed. Confirmed both directions live: adding a key to a manual-BPM track prompts nothing; changing 138 → 150 prompts "Overwrite what you entered by hand (138 BPM)?" and declining leaves the stored value alone.
+  - Also fixed several **stale test fixtures** passing `source="manual"` to `BpmKeyData(...)`. SQLModel table models don't validate unknown kwargs, so these were silently dropped and the tests were asserting against provenance they never actually set.
+  - 134 net new tests (350 total, all passing).
+- *(2026-08-20)* **Library sort.** Three orders on `/vinyl` — recently added (default), artist A-Z, release date — sharing one `_sort_order()` across both the release list and the track list.
+  - **"Date added" needed a new column.** Nothing stored could stand in: `discogs_synced_at` is near-identical across the collection after a full sync, `Release.id` is a Discogs id unrelated to acquisition, and `year` is the pressing. The value exists only on the Discogs *collection listing*, which `sync/discogs_sync.py` was fetching and throwing away in favour of the ids alone. Added `Release.date_added` plus a migration ([ADR-013](DECISIONS.md#adr-013-date-added-is-stored-from-the-discogs-collection-listing-not-inferred)).
+  - **Backfilled the real collection** with a listing-only pass — one API request populated all 46 releases, rather than the ~50 the full sync makes. `_apply_dates_added()` now runs that step during a normal sync too, committing before the slow detail loop, so the sort works seconds in and survives an interruption. Verified live: the default order puts the two records added 2026-08-22 at the top, matching the raw SQL.
+  - **A test caught a real gap:** `sort` had been added to `/search` but not to `/vinyl`'s signature, so a sorted URL was silently ignored on a full page load — the exact path browser Back and the "back to search" link take.
+  - **Behaviour change worth noting:** the sort now governs the BPM-range track list too, with BPM demoted to a tiebreak within a record, so a tempo dig no longer comes out in BPM order outright. `tests/test_bpm_filter.py` was updated to state the new intent rather than being deleted.
+  - **Fixed in passing:** the `.filter-bar` horizontal overflow logged as a known issue back in Phase T0. The sort control tipped the row over on a tablet as well as at ~500px, so it now wraps (`flex-wrap: wrap`, `flex: 1 1 8rem`).
+  - `web/static/filters.js` learned `data-default`: a control sitting at its default stays out of the URL, so the address bar shows `?sort=artist` but plain `/vinyl` when it's back to recently-added. Clear resets it to the default rather than blank. 21 new tests (371 total).
+- *(2026-10-06)* **First `beatport`-sourced values in the DB — entered by hand-reviewed lookup, not by the adapter.** After a Discogs sync pulled in a new batch of records, 11 tracks (RCM028, KT025V, PHONICAM005) were matched on Beatport's public website by catalogue number + title, reviewed in conversation, then written with `bpm_source`/`key_source = "beatport"`, `confidence = 1.0`. `enrich/sources/beatport.py` is still a stub and the partner application is still unsubmitted (Phase 0) — so a `beatport` badge in the UI does not mean the adapter works. Mark Ambrose BYTIME003, Heartbreak Hombres HB01 and the Reflex Blue white label RBXWHT002 had no Beatport match and still need clip analysis or tap tempo.

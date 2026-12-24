@@ -1,0 +1,18 @@
+{# Load this track onto a deck. Swaps nothing: the decks page polls, so this
+   works whether it's open in another window or not yet open at all.
+   Expects `track_id` — set it before including, or pass r.track_id. #}
+{% set tid = track_id if track_id is defined else r.track_id %}
+<span class="deck-buttons">
+  {% for deck in [1, 2] %}
+    <button
+      type="button"
+      class="deck-load-btn"
+      data-deck-load
+      hx-post="/decks/{{ deck }}/load"
+      hx-ext="json-enc"
+      hx-vals='{"track_id": {{ tid }}}'
+      hx-swap="none"
+      title="Load onto deck {{ deck }}"
+    >&#9654;{{ deck }}</button>
+  {% endfor %}
+</span>

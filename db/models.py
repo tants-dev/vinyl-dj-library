@@ -16,6 +16,13 @@ class Release(SQLModel, table=True):
     genres: Optional[str] = None
     styles: Optional[str] = None
     cover_image_url: Optional[str] = None
+    date_added: Optional[str] = Field(
+        default=None,
+        description="When the record was added to the Discogs collection (ISO "
+        "8601, from the collection listing). Distinct from discogs_synced_at, "
+        "which is when this row was last pulled and is near-identical across "
+        "the whole collection after a full sync.",
+    )
     discogs_synced_at: Optional[str] = None
 
     tracks: List["Track"] = Relationship(back_populates="release")
@@ -44,11 +51,55 @@ class BpmKeyData(SQLModel, table=True):
     bpm: Optional[float] = None
     key: Optional[str] = None
     camelot_key: Optional[str] = None
-    source: Optional[str] = Field(
+    bpm_source: Optional[str] = Field(
         default=None,
-        description="'beatport' | 'getsongbpm' | 'local_analysis' | 'manual'",
+        description="Provenance of `bpm` alone: "
+        "'beatport' | 'getsongbpm' | 'local_analysis' | 'manual'",
+    )
+    key_source: Optional[str] = Field(
+        default=None,
+        description="Provenance of `key`/`camelot_key`, tracked separately from "
+        "`bpm_source` so a track can carry a manually typed BPM alongside a "
+        "synced key (see docs/DECISIONS.md ADR-009).",
     )
     confidence: Optional[float] = None
     matched_at: Optional[str] = None
 
     track: Optional[Track] = Relationship(back_populates="bpm_key")
+
+
+class BpmKeyConflict(SQLModel, table=True):
+    """A disagreement between a stored manual value and one an automated
+    source proposed later.
+
+    Enrichment never overwrites a manual value (ADR-012); when it finds one it
+    disagrees with, it parks the proposal here for the user to accept or
+    reject on /conflicts instead of silently discarding it.
+    """
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    track_id: int = Field(foreign_key="track.id", index=True)
+    field: str = Field(description="'bpm' | 'key'")
+    existing_value: str
+    existing_source: Optional[str] = None
+    proposed_value: str
+    proposed_source: Optional[str] = None
+    detected_at: Optional[str] = None
+    status: str = Field(default="open", description="'open' | 'accepted' | 'rejected'")
+
+    track: Optional[Track] = Relationship()
+
+
+class DeckSlot(SQLModel, table=True):
+    """What's currently loaded on deck 1 and deck 2 of the /decks view.
+
+    Server-side rather than browser-local so the decks view can live in its
+    own window while tracks are loaded into it from the library window
+    (ADR-011). A missing row means an empty deck -- nothing is seeded.
+    """
+
+    deck: int = Field(primary_key=True, description="1 or 2")
+    track_id: Optional[int] = Field(default=None, foreign_key="track.id")
+    loaded_at: Optional[str] = None
+
+    track: Optional[Track] = Relationship()

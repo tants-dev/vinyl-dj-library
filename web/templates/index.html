@@ -1,11 +1,17 @@
 {% extends "base.html" %}
+{% block title %}Vinyl Library{% endblock %}
 {% block content %}
-  <h1>Vinyl DJ Library</h1>
+  <p><a href="/" class="back-link">&larr; back to home</a></p>
+
+  <h1>Vinyl Library</h1>
 
   <div class="status-bar">
     <span>
       {% if last_synced %}Last synced: {{ last_synced }}{% else %}Not synced yet{% endif %}
       &middot; {{ unenriched_count }} track(s) need BPM/key
+      {% if conflict_count %}
+        &middot; <a href="/conflicts" class="conflict-count-link">{{ conflict_count }} conflict{{ "s" if conflict_count != 1 }}</a>
+      {% endif %}
     </span>
     <span>
       <button
@@ -38,31 +44,50 @@
     hx-target="#results"
     hx-swap="innerHTML"
     hx-sync="#results:replace"
-    hx-trigger="input changed delay:200ms from:input[name='q'], change from:select[name='year'], change from:select[name='genre'], change from:select[name='artist'], submit"
+    hx-trigger="input changed delay:200ms from:input[name='q'], input changed delay:400ms from:input[name='bpm_min'], input changed delay:400ms from:input[name='bpm_max'], change from:select[name='year'], change from:select[name='genre'], change from:select[name='artist'], change from:select[name='sort'], submit"
   >
     <input
       type="search"
       name="q"
       placeholder="Search artist, title, label, catalog #..."
+      value="{{ filters.q }}"
       autofocus
     >
     <div class="filter-bar">
       <select name="year">
         <option value="">Any year</option>
-        {% for y in filter_options.years %}<option value="{{ y }}">{{ y }}</option>{% endfor %}
+        {% for y in filter_options.years %}<option value="{{ y }}" {% if filters.year == y %}selected{% endif %}>{{ y }}</option>{% endfor %}
       </select>
       <select name="genre">
         <option value="">Any genre</option>
-        {% for g in filter_options.genres %}<option value="{{ g }}">{{ g }}</option>{% endfor %}
+        {% for g in filter_options.genres %}<option value="{{ g }}" {% if filters.genre == g %}selected{% endif %}>{{ g }}</option>{% endfor %}
       </select>
       <select name="artist">
         <option value="">Any artist</option>
-        {% for a in filter_options.artists %}<option value="{{ a }}">{{ a }}</option>{% endfor %}
+        {% for a in filter_options.artists %}<option value="{{ a }}" {% if filters.artist == a %}selected{% endif %}>{{ a }}</option>{% endfor %}
       </select>
+      {# data-default lets filters.js keep the sort out of the URL until it's
+         actually changed from the default. #}
+      <select name="sort" data-default="{{ default_sort }}" title="Sort order">
+        {% for value, label in sort_options %}
+          <option value="{{ value }}" {% if filters.sort == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      {# A BPM range switches the list to track rows — BPM lives on the track,
+         and "what have I got at 140-145?" is a question about tracks. #}
+      <span class="bpm-range">
+        <label>BPM</label>
+        <input type="number" name="bpm_min" placeholder="min" min="0" step="1"
+               value="{{ filters.bpm_min|int if filters.bpm_min else '' }}">
+        <span class="bpm-range-dash">&ndash;</span>
+        <input type="number" name="bpm_max" placeholder="max" min="0" step="1"
+               value="{{ filters.bpm_max|int if filters.bpm_max else '' }}">
+      </span>
+      <button type="button" class="clear-filters" onclick="clearFilters()">Clear</button>
     </div>
   </form>
 
   <div id="results">
-    {% include "partials/release_list.html" %}
+    {% include results_partial %}
   </div>
 {% endblock %}
