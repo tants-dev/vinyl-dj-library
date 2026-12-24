@@ -181,3 +181,15 @@ Every stored BPM/key value keeps a `source` field (`beatport` / `getsongbpm` / `
 **Implications:** Rows synced before this existed are NULL until a re-sync; SQLite sorts NULL lowest, so newest-first sinks them rather than floating them, and no `NULLS LAST` clause is needed. The listing pass now commits dates to existing rows before the slow per-release detail loop, so the sort works seconds after a sync starts instead of a minute later, and survives an interrupted run. Sorting by "release date" deliberately uses the existing `year` rather than adding Discogs' full `released` string: `year` is what the UI already displays, and a sort that disagrees with the visible value would be worse than a coarse one.
 
 **Knock-on:** the sort governs the track list as well as the release list, which demotes BPM to a tiebreak — so a BPM-range dig no longer comes out in tempo order the way it did when that view was built. Adding "BPM" as a fourth sort option is the fix if that proves annoying in use; it was left out because only three options were asked for.
+
+---
+
+## ADR-014: OpenSpec plans individual changes; the four planning docs stay the lasting record
+
+**Status:** Accepted (2026-12-24)
+
+**Decision:** OpenSpec is set up in this repo for Claude Code (`openspec/`, plus its skills and commands in `.claude/`). It is used only to plan individual changes: proposal, design and task list. `ROADMAP.md`, `ARCHITECTURE_CURRENT.md`, `ARCHITECTURE_TARGET.md` and this file remain the lasting record, and win if the two disagree.
+
+**Why:** Larger changes, starting with the planned UI redesign, benefit from a written proposal and task list before code is touched. But OpenSpec also keeps its own specs, which overlap with the existing docs. Without a stated split there would be two sets of plans to keep in sync, and stale docs are already the failure `CLAUDE.md` guards against.
+
+**Implications:** Finishing an OpenSpec change still means updating the four docs in the same turn, before the change is archived. Small fixes skip OpenSpec. The `openspec` CLI is a globally installed Node tool used only for development: the app gains no runtime dependency, and ADR-002's "no Node build step" still holds.

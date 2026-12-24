@@ -24,6 +24,14 @@ This repo has four living planning docs. At the start of any non-trivial task, c
 
 `ARCHITECTURE_CURRENT.md` is the one most likely to silently rot — it's easy to ship code and forget to mark it as real. Treat "the docs are stale" as a bug, the same way you'd treat a failing test.
 
+## OpenSpec — for planning individual changes only
+
+[OpenSpec](https://github.com/Fission-AI/OpenSpec) (`openspec/`, `/opsx:*` commands) is for working out a single change: proposal, design, task list. The four docs above remain the lasting record of the project (see `docs/DECISIONS.md` ADR-014).
+
+- Use it for changes big enough to need a plan. Small fixes don't need a proposal.
+- An OpenSpec change doesn't replace the update rule above. When its work lands, update `ROADMAP.md`, `ARCHITECTURE_CURRENT.md` and `DECISIONS.md` as usual, before archiving the change.
+- If anything in `openspec/` disagrees with the four docs, the docs win. Fix the OpenSpec file.
+
 ## Stack reminders (see DECISIONS.md for full rationale)
 
 - Python, FastAPI, SQLite. No Node build step — frontend is Jinja2 + htmx.
