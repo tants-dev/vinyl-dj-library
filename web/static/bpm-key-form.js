@@ -1,4 +1,4 @@
-/* Overwrite confirmation for the BPM/key edit form.
+/* Overwrite confirmation and save errors for the BPM/key edit form.
  *
  * Saves are per-field now — filling in only the key leaves the BPM alone —
  * so a static hx-confirm is wrong: it fires whenever the track holds *any*
@@ -42,5 +42,46 @@
     if (window.confirm("Overwrite what you entered by hand (" + overwritten.join(", ") + ")?")) {
       event.detail.issueRequest();
     }
+  });
+
+  // A failed save swaps nothing, so what was typed stays put. Without a
+  // message, though, it looks exactly like a save that worked.
+  function clearError(form) {
+    var old = form.parentNode && form.parentNode.querySelector(".save-error");
+    if (old) old.remove();
+  }
+
+  function showError(form, message) {
+    clearError(form);
+    var el = document.createElement("p");
+    el.className = "save-error";
+    el.setAttribute("role", "alert");
+    el.textContent = "Not saved. " + message;
+    form.after(el);
+  }
+
+  function onEditForm(name, handler) {
+    document.body.addEventListener(name, function (event) {
+      var form = event.detail.elt;
+      if (form && form.classList && form.classList.contains("edit-form")) {
+        handler(form, event);
+      }
+    });
+  }
+
+  onEditForm("htmx:beforeRequest", clearError);
+
+  onEditForm("htmx:responseError", function (form, event) {
+    var detail;
+    try {
+      detail = JSON.parse(event.detail.xhr.responseText).detail;
+    } catch (e) {
+      /* not JSON: a crash page, say */
+    }
+    showError(form, typeof detail === "string" ? detail : "Check the BPM and key, then try again.");
+  });
+
+  onEditForm("htmx:sendError", function (form) {
+    showError(form, "The DJ server isn't responding. Check it's running, then try again.");
   });
 })();

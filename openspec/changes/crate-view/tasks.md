@@ -4,10 +4,10 @@ The app stays usable after every group. "Checked in the browser" means the runni
 
 ## 1. Bug fixes
 
-- [ ] 1.1 Show a key when the BPM is missing in `partials/results.html`; verify with a search test for a track that has only a key
-- [ ] 1.2 Make `clip-analysis.js` save the key in the key field instead of the detected key; verify in the browser that correcting 8A to 9A stores 9A, and that an unchanged key still saves
-- [ ] 1.3 Show a message beside the BPM/key form when a save fails, keeping the entered values; verify in the browser with both fields blank and with the server stopped
-- [ ] 1.4 Add the fixes to the ARCHITECTURE_CURRENT update log; verify the full test suite passes
+- [x] 1.1 Show a key when the BPM is missing in `partials/results.html`; verify with a search test for a track that has only a key
+- [x] 1.2 Make `clip-analysis.js` save the key in the key field instead of the detected key; verify in the browser that correcting 8A to 9A stores 9A, and that an unchanged key still saves
+- [x] 1.3 Show a message beside the BPM/key form when a save fails, keeping the entered values; verify in the browser with both fields blank and with the server stopped
+- [x] 1.4 Add the fixes to the ARCHITECTURE_CURRENT update log; verify the full test suite passes
 
 ## 2. Local covers
 

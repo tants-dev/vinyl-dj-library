@@ -65,7 +65,7 @@ def update_bpm_key(
 
     if update.bpm is None and update.key is None:
         raise HTTPException(
-            status_code=400, detail="Supply a BPM, a key, or both — both were blank."
+            status_code=400, detail="Enter a BPM, a key, or both."
         )
 
     key, camelot_key = parse_key(update.key)

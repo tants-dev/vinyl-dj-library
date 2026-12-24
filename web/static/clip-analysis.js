@@ -20,22 +20,6 @@
 
   const MAX_SECONDS = 30;
 
-  // Reverse Camelot map — lets the user type "3B" and have it save as "Db major"
-  const CAMELOT_TO_KEY = {
-    "1B":"B major",  "1A":"G# minor",
-    "2B":"F# major", "2A":"D# minor",
-    "3B":"Db major", "3A":"Bb minor",
-    "4B":"Ab major", "4A":"F minor",
-    "5B":"Eb major", "5A":"C minor",
-    "6B":"Bb major", "6A":"G minor",
-    "7B":"F major",  "7A":"D minor",
-    "8B":"C major",  "8A":"A minor",
-    "9B":"G major",  "9A":"E minor",
-    "10B":"D major", "10A":"B minor",
-    "11B":"A major", "11A":"F# minor",
-    "12B":"E major", "12A":"C# minor",
-  };
-
   let audioCtx      = null;
   let sourceNode    = null;
   let processorNode = null;
@@ -111,6 +95,20 @@
     errorEl.textContent = '';
     errorEl.classList.add('hidden');
   }
+  // Shown beside the fields and button that failed, not in the recording panel.
+  let saveErrorEl = null;
+  function clearSaveError() {
+    if (saveErrorEl) saveErrorEl.remove();
+    saveErrorEl = null;
+  }
+  function showSaveError(btn, msg) {
+    clearSaveError();
+    saveErrorEl = document.createElement('p');
+    saveErrorEl.className = 'save-error';
+    saveErrorEl.setAttribute('role', 'alert');
+    saveErrorEl.textContent = msg;
+    (btn.closest('.analysing-header, .clip-track-item') || btn).after(saveErrorEl);
+  }
   function resetBtn() {
     recordBtn.textContent = '● Record';
     recordBtn.disabled = false;
@@ -179,6 +177,7 @@
 
   function clearResult() {
     currentResult = null;
+    clearSaveError();
     resultEl.classList.add('hidden');
     if (saveBpmInput) saveBpmInput.value = '';
     if (saveKeyInput) saveKeyInput.value = '';
@@ -305,15 +304,14 @@
   async function assignToTrack(trackId, btn, track) {
     const bpm = saveBpmInput ? parseFloat(saveBpmInput.value) : null;
     const source = saveSourceEl ? saveSourceEl.value : 'manual';
-    // Resolve key: clip analysis stores the standard key in currentResult.key; if the user
-    // typed a Camelot code (e.g. "3B") look it up; otherwise pass through as-is.
-    const rawKey = saveKeyInput ? saveKeyInput.value.trim() : '';
-    const key = (currentResult && currentResult.key)
-      ? currentResult.key
-      : (CAMELOT_TO_KEY[rawKey.toUpperCase()] || rawKey || null);
+    // The key field is what the user sees, so it is what gets saved: it starts
+    // as the detected key and may have been corrected. The server reads any
+    // notation, Camelot codes included.
+    const key = (saveKeyInput && saveKeyInput.value.trim()) || null;
 
-    if (!bpm) {
-      alert('Record a clip or enter a BPM before saving.');
+    clearSaveError();
+    if (!bpm && !key) {
+      showSaveError(btn, 'Not saved. Record a clip, or enter a BPM, a key, or both.');
       return;
     }
     if (track.existing_bpm != null) {
@@ -330,13 +328,20 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ bpm, key, source }),
       });
-      btn.textContent = resp.ok ? 'Saved ✓' : 'Error';
-      if (resp.ok) btn.style.background = '#16a34a';
-      else btn.disabled = false;
+      if (resp.ok) {
+        btn.textContent = 'Saved ✓';
+        btn.style.background = '#16a34a';
+        return;
+      }
+      const err = await resp.json().catch(function () { return {}; });
+      showSaveError(btn, typeof err.detail === 'string'
+        ? 'Not saved. ' + err.detail
+        : 'Not saved. Check the BPM and key, then try again.');
     } catch (_) {
-      btn.textContent = 'Error';
-      btn.disabled = false;
+      showSaveError(btn, "Not saved. The DJ server isn't responding. Check it's running, then try again.");
     }
+    btn.textContent = 'Save';
+    btn.disabled = false;
   }
 
   function esc(s) {

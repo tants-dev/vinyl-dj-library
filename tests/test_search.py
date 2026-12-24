@@ -88,6 +88,32 @@ def test_search_result_links_to_track_not_release(session, client):
     assert f'href="/track/{track.id}"' in resp.text
 
 
+def test_search_shows_a_key_when_the_bpm_is_missing(session, client):
+    _, track = seed(session)
+    data = session.get(BpmKeyData, track.id)
+    data.bpm = None
+    session.add(data)
+    session.commit()
+
+    resp = client.get("/search", params={"q": "Music Is The Answer"})
+    assert "8A" in resp.text
+    assert "bpm-missing" in resp.text
+    assert "no BPM/key yet" not in resp.text
+
+
+def test_search_marks_only_the_key_when_the_key_is_missing(session, client):
+    _, track = seed(session)
+    data = session.get(BpmKeyData, track.id)
+    data.key = data.camelot_key = None
+    session.add(data)
+    session.commit()
+
+    resp = client.get("/search", params={"q": "Music Is The Answer"})
+    assert "124" in resp.text
+    assert "no key yet" in resp.text
+    assert "bpm-missing" not in resp.text
+
+
 def test_search_track_without_bpm_key_shows_placeholder(session, client):
     release = Release(id=2, title="White Label", artists="Unknown")
     session.add(release)

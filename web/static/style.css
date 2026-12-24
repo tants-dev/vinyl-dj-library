@@ -417,6 +417,12 @@ a.result-meta:hover .track-title {
   cursor: pointer;
 }
 
+.save-error {
+  color: #e88;
+  font-size: 0.9rem;
+  margin: 0.5rem 0 0;
+}
+
 .empty-state {
   color: var(--muted);
   text-align: center;

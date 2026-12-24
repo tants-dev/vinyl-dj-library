@@ -18,9 +18,16 @@
         </div>
       </a>
       <div class="bpm-key">
-        {% if r.bpm %}
-          <div class="bpm">{{ "%.0f"|format(r.bpm) }}</div>
-          <div class="key">{{ r.camelot_key or r.key or "" }}</div>
+        {# Either half can be known without the other, so only the missing one
+           is marked as missing. #}
+        {% set key = r.camelot_key or r.key %}
+        {% if r.bpm or key %}
+          {% if r.bpm %}
+            <div class="bpm">{{ "%.0f"|format(r.bpm) }}</div>
+          {% else %}
+            <div class="bpm bpm-missing" title="No BPM yet">&mdash;</div>
+          {% endif %}
+          <div class="key">{% if key %}{{ key }}{% else %}<span class="value-missing">no key yet</span>{% endif %}</div>
         {% else %}
           <div class="key">no BPM/key yet</div>
         {% endif %}
