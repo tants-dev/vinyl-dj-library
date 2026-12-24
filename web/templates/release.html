@@ -10,6 +10,7 @@
       {% set editable = true %}
       {% include "partials/bpm_key_cell.html" %}
       <a href="/tap-bpm?track_id={{ featured_track.id }}" class="btn analyse-track-btn">Analyse this track</a>
+      {% with track_id = track.id, track_title = track.title, in_words = true %}{% include "partials/add_to_crate.html" %}{% endwith %}
     </div>
     <h2 class="release-section">Full release</h2>
   {% endif %}
@@ -41,6 +42,7 @@
         {% set editable = (not featured_track) or (track.id != featured_track.id) %}
         {% include "partials/bpm_key_cell.html" %}
         {% with track_id = track.id %}{% include "partials/deck_buttons.html" %}{% endwith %}
+        {% with track_id = track.id, track_title = track.title %}{% include "partials/add_to_crate.html" %}{% endwith %}
         <a href="/tap-bpm?track_id={{ track.id }}" class="btn" title="Analyse this track">Analyse</a>
       </div>
     {% endfor %}

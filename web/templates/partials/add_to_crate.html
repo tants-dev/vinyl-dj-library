@@ -1,0 +1,13 @@
+{# Opens the crate chooser in base.html. Expects `track_id` and `track_title`;
+   `in_words` swaps the plus for text, where there is room. #}
+<button
+  type="button"
+  class="add-to-crate"
+  data-crate-edit
+  data-choose-crate
+  hx-get="/add-to-crate/{{ track_id }}"
+  hx-target="#choose-crate"
+  hx-swap="innerHTML"
+  title="Add to a crate"
+  aria-label="Add {{ track_title }} to a crate"
+>{% if in_words %}Add to a crate{% else %}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>{% endif %}</button>

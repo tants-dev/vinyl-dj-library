@@ -88,7 +88,7 @@ Goal: pair two records against each other while playing, without doing arithmeti
 - [x] Deck state is server-side ([ADR-011](DECISIONS.md#adr-011-deck-state-lives-in-the-database-not-the-browser)), so the decks page works as its own window while tracks are loaded into it from the library window; the page polls `/decks/panel` every 2s to pick changes up. Verified live across two windows.
 - [x] `▶1` / `▶2` buttons on every track row in search results and on the release page, plus a search box on the decks page itself so it stands alone when it's the only window open.
 - [ ] Harmonic compatibility highlighting between the two decks — not built, deliberately (see Phase 5). The key is shown, not interpreted.
-- [ ] Session/crate history — what was played, in order. Not built; overlaps with the "crate" stretch idea below.
+- [ ] Session history — what was played, in order. Not built. Saved crates (Phase 9) keep the plan for a mix, not a log of what was played.
 
 ## Phase 7 — Conflict review
 
@@ -107,11 +107,19 @@ Goal: the library feels like flipping through a crate, on a laptop beside the de
 - [x] The crate itself: one sleeve at the front with its tracks beside it, keyboard flipping, and linked pick-list filters ([ADR-016](DECISIONS.md#adr-016-the-library-is-a-crate-sent-whole-and-flipped-in-the-browser)) (2026-12-24).
 - [ ] Decks strip on the crate page, with a live deck and the pitch needed to match it.
 
+## Phase 9 — Saved crates
+
+Goal: keep each mix as a crate, track by track, to check before practising and to look back on. Planned in `openspec/changes/saved-crates/`. Replaces the setlist idea that was on the stretch list; crates are in playing order, not sorted by BPM.
+
+- [x] Crates page, and a crate that opens for reading: tracks in order, with notes between them ([ADR-018](DECISIONS.md#adr-018-saved-crates-keep-mixing-notes-against-pairs-of-tracks)) (2026-12-24).
+- [x] Editing: name, crate note, notes between tracks, reordering, removing, and a search to add tracks (2026-12-24).
+- [x] Adding a track to a crate from the library, record and track pages (2026-12-24).
+- [ ] The first real mix entered and practised from.
+
 ## Part 1 stretch / future ideas (not committed)
 
 - System-tray launcher or PWA manifest so it feels more like an installed app.
 - Barcode/cover-image based record recognition instead of typed search.
-- "Crate" / session planning view (build a BPM-ordered setlist from owned records ahead of a set).
 - Mic-based live BPM analysis of whatever's currently playing, on the `/tap-bpm` page above the tap counter (placeholder section already there) — analyze audio captured via the browser mic instead of manual tapping.
 
 ---

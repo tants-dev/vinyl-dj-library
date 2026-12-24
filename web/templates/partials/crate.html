@@ -75,6 +75,7 @@
                   <a class="btn crate-analyse" href="/tap-bpm?track_id={{ track.id }}" aria-label="Analyse {{ track.title }}">Analyse</a>
                   {% include "partials/bpm_key_cell.html" %}
                   {% with track_id = track.id %}{% include "partials/deck_buttons.html" %}{% endwith %}
+                  {% with track_id = track.id, track_title = track.title %}{% include "partials/add_to_crate.html" %}{% endwith %}
                 </div>
               {% endfor %}
             </div>

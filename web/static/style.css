@@ -59,7 +59,7 @@ code { font-size: 0.95em; }
 
 /* --- Buttons and fields -------------------------------------------------- */
 
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 
 button, .btn {
   display: inline-flex;
@@ -82,15 +82,15 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 .btn-primary:hover { background: #fff; border-color: #fff; }
 .btn-primary:active { background: var(--soft); }
 
-input:not([type="hidden"]), select {
+input:not([type="hidden"]), select, textarea {
   min-height: var(--control);
   padding: 0 0.7rem;
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: var(--radius);
 }
-input:hover, select:hover { border-color: var(--line-strong); }
-input::placeholder { color: var(--dim); opacity: 1; }
+input:hover, select:hover, textarea:hover { border-color: var(--line-strong); }
+input::placeholder, textarea::placeholder { color: var(--dim); opacity: 1; }
 input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { -webkit-appearance: none; }
 input[type="search"] { width: 100%; background: var(--raised); }
@@ -175,7 +175,7 @@ kbd { position: absolute; top: 0.45rem; right: 0.6rem; padding: 0 0.4rem; color:
 .pick { position: relative; }
 .pick-open { width: 7.9rem; justify-content: space-between; gap: 0.5rem; color: var(--soft); }
 .pick-open span { overflow: hidden; text-overflow: ellipsis; }
-.pick-open svg, .flip svg { flex: none; width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pick-open svg, .flip svg, .add-to-crate svg, .set-actions svg { flex: none; width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .pick-on { color: var(--text); border-color: var(--soft); font-weight: 600; }
 .pick-panel {
   position: absolute;
@@ -249,7 +249,7 @@ kbd { position: absolute; top: 0.45rem; right: 0.6rem; padding: 0 0.4rem; color:
 
 .crate-row {
   display: grid;
-  grid-template-columns: 1.4rem minmax(0, 1fr) auto auto;
+  grid-template-columns: 1.4rem minmax(0, 1fr) auto auto auto;
   align-items: center;
   column-gap: 0.9rem;
   min-height: 46px;
@@ -423,6 +423,65 @@ a.result-meta:hover .track-title, a.result-row:hover .track-title { text-decorat
 .clip-track-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
 .clip-track-name { flex: 1; min-width: 0; }
 .clip-track-name small { display: block; color: var(--soft); font-size: var(--text-s); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* --- Saved crates --------------------------------------------------------- */
+
+.add-to-crate { flex-shrink: 0; width: var(--control); padding: 0; color: var(--soft); }
+.add-to-crate:hover { color: var(--text); }
+.crate-row .add-to-crate { grid-column: 5; margin-left: -0.6rem; }
+.featured-track .add-to-crate { width: auto; padding: 0 0.8rem; color: var(--text); vertical-align: top; margin: 0.9rem 0 0 0.4rem; }
+
+#choose-crate { width: min(24rem, calc(100vw - 2rem)); padding: 1.1rem; background: var(--raised); color: var(--text); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 14px 34px rgb(0 0 0 / 0.5); }
+#choose-crate::backdrop { background: rgb(0 0 0 / 0.55); }
+.choose-crate-list { max-height: min(22rem, 60vh); margin: 0 -4px 0.75rem; padding: 4px; overflow-y: auto; }
+.choose-crate-list button { width: 100%; justify-content: space-between; gap: 1rem; border-color: transparent; }
+.choose-crate-list button:hover { background: var(--line); }
+.choose-crate-list span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.choose-crate-list small { color: var(--soft); }
+
+.new-crate { display: flex; gap: 0.5rem; }
+.new-crate input { flex: 1; min-width: 0; }
+.crate-list { margin: 1.5rem 0 0; padding: 0; list-style: none; }
+.crate-list a { display: flex; align-items: baseline; gap: 1.5rem; padding: 0.9rem 0; border-bottom: 1px solid var(--line); color: var(--soft); text-decoration: none; }
+.crate-list strong { flex: 1; min-width: 0; color: var(--text); font-size: var(--text-l); font-weight: 600; overflow-wrap: anywhere; }
+.crate-list a:hover strong { text-decoration: underline; }
+.crate-list span { white-space: nowrap; }
+.crate-list span:last-child { min-width: 6.5rem; text-align: right; }
+
+.crate-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.crate-heading h1 { margin: 0; font-size: 1.9rem; overflow-wrap: anywhere; }
+.crate-heading input { flex: 1; min-width: 0; font-size: var(--text-l); font-weight: 600; }
+.crate-facts { margin: 0.2rem 0 0; color: var(--soft); }
+.crate-note { max-width: 46rem; margin: 0.9rem 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+textarea { display: block; width: 100%; padding: 0.4rem 0.7rem; line-height: 1.35; resize: vertical; field-sizing: content; }
+#crate-form > textarea { margin-top: 0.6rem; }
+
+.set { margin: 1.25rem 0 0; padding: 0; list-style: none; }
+.set-track { display: flex; align-items: center; gap: 1rem; padding: 0.4rem 0; }
+.set-number { flex: none; width: 1.5rem; color: var(--soft); font-size: 1.1rem; text-align: right; }
+.set-cover { flex: none; width: 60px; height: 60px; overflow: hidden; background: #4a4844; border-radius: 2px; }
+.set-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.set-position { flex: none; min-width: 2.6rem; font-size: var(--text-l); font-weight: 600; }
+.set-name { flex: 1; min-width: 0; line-height: 1.25; text-decoration: none; }
+.set-name > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.set-name strong { font-size: 1.2rem; font-weight: 600; }
+.set-name small { color: var(--soft); font-size: 0.95rem; }
+.set-name:hover strong { text-decoration: underline; }
+.set-bpm { flex: none; min-width: 3.6rem; font-size: var(--bpm-row); font-weight: 700; line-height: 1.05; text-align: right; }
+.set-key { flex: none; min-width: 3rem; font-size: 1.3rem; font-weight: 600; }
+.set-missing { color: var(--dim); font-size: 1.3rem; font-weight: 400; }
+/* In line with the track names, on a rule that ties the two together. */
+p.set-note { margin: 0.1rem 0 0.1rem 4.3rem; padding: 0.35rem 0 0.35rem 1.7rem; border-left: 2px solid var(--line-strong); font-size: 1.1rem; white-space: pre-line; overflow-wrap: anywhere; }
+textarea.set-note { width: auto; min-width: calc(100% - 6rem); margin: 0.1rem 0 0.1rem 6rem; }
+.set-actions { display: flex; flex: none; gap: 0.3rem; }
+.set-actions button[id] { width: var(--control); padding: 0; }
+.set-actions [aria-disabled="true"] { opacity: 0.35; cursor: default; }
+
+.crate-add { margin-top: 1.75rem; }
+.crate-result { display: flex; align-items: center; gap: 1rem; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+.crate-result .crate-name { flex: 1; }
+.crate-result-values { color: var(--soft); white-space: nowrap; }
+.crate-delete { margin-top: 2.5rem; color: var(--error); }
 
 /* --- Conflicts ----------------------------------------------------------- */
 

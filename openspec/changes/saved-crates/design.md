@@ -50,7 +50,7 @@ Code uses `SavedCrate` and `api/routes/saved_crates.py`, so it can't be mistaken
 
 ### 4. Reading and editing are two renderings of one page
 
-`/crates/{id}` is for reading, and `?edit=1` shows the controls. Each change posts to the server and gets the track list back as a fragment. Moving uses Earlier and Later buttons, which work by keyboard and need no script. Focus returns to the moved track's button after the swap, so it can be pressed repeatedly.
+`/crates/{id}` is for reading, and `?edit=1` shows the controls. Each change posts to the server and gets the track list back as a fragment. Every request sends the whole form, so a note still being typed is saved before the list is redrawn. Fields also save when left. Moving uses Earlier and Later buttons, which work by keyboard and need no script. Focus returns to the moved track's button after the swap, so it can be pressed repeatedly.
 
 *Alternative:* drag and drop. Rejected for now: it needs a script or library and still needs a keyboard equivalent.
 
@@ -60,11 +60,11 @@ The crate's search reuses the query behind `/search`, but renders its own short 
 
 ### 6. Adding from other pages uses one shared partial
 
-A small "add to crate" control opens a list of crates, newest first, fetched when opened. It takes a `track_id`, like `deck_buttons.html`, and shows its result beside itself. In the library, its keys must not flip records or load decks.
+A small button opens one shared dialog in `base.html`, filled when opened with the crates, newest first. A dialog isn't cut off by the scrolling tracklist, as a dropdown would be. The result shows as a toast, which moves out of `crate.js` so any page can use it. In the library, `crate.js` ignores its keys while the dialog is open.
 
 ### 7. Notes are escaped, then linked
 
-Notes are plain text. A template filter escapes the text first and then turns `http` and `https` addresses into links, so a note can't add markup to the page.
+Notes are plain text. Jinja's built-in `urlize` filter escapes the crate's note first and then links the web addresses in it, so a note can't add markup to the page. Notes between tracks are escaped and not linked.
 
 ## Risks / Trade-offs
 

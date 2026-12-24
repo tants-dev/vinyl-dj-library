@@ -19,6 +19,7 @@
   <nav class="site-nav" aria-label="Main">
     <a href="/" class="home-nav-link"{{ current("/") }}>Home</a>
     <a href="/vinyl" class="vinyl-nav-link"{{ current("/vinyl", ("/release/", "/track/", "/conflicts")) }}>Library</a>
+    <a href="/crates" class="crates-nav-link"{{ current("/crates", ("/crates/",)) }}>Crates</a>
     <a href="/decks" class="decks-nav-link"{{ current("/decks") }}>Decks</a>
     <a href="/tap-bpm" class="tap-bpm-nav-link"{{ current("/tap-bpm") }}>Analyse</a>
 
@@ -64,7 +65,11 @@
   <main class="page">
     {% block content %}{% endblock %}
   </main>
+  <dialog id="choose-crate" aria-labelledby="choose-crate-title"></dialog>
+  <div class="toast" id="toast" role="status"></div>
   <script src="/static/menu.js?v={{ startup_ts }}"></script>
+  <script src="/static/toast.js?v={{ startup_ts }}"></script>
+  <script src="/static/saved-crates.js?v={{ startup_ts }}"></script>
   {% block scripts %}{% endblock %}
   <script src="/static/filters.js?v={{ startup_ts }}"></script>
   <script src="/static/decks.js?v={{ startup_ts }}"></script>

@@ -110,6 +110,7 @@
 
   document.addEventListener("keydown", function (event) {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (document.querySelector("dialog[open]")) return; // choosing a crate
     var field = event.target.closest && event.target.closest("input, select, textarea");
     if (field) {
       // Leaving a filter keeps what's in it. Edit fields have their own Escape.
@@ -167,26 +168,16 @@
 
   /* --- Messages --- */
 
-  var toast = document.getElementById("toast");
-  var toastTimer;
-
-  function say(text) {
-    toast.textContent = text;
-    toast.classList.add("toast-on");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toast.classList.remove("toast-on"); }, 1800);
-  }
-
   document.body.addEventListener("htmx:afterRequest", function (event) {
     var button = event.detail.elt;
     // Not `failed`, which htmx leaves unset when the server can't be reached.
     var worked = event.detail.successful;
     if (button.id === "controls" && !worked) {
-      return say("Couldn't update the crate. Check the DJ server is running.");
+      return window.say("Couldn't update the crate. Check the DJ server is running.");
     }
     if (!button.hasAttribute("data-deck-load")) return;
     var title = button.closest(".crate-row").querySelector(".crate-name strong").textContent;
-    say(worked
+    window.say(worked
       ? title + " is on deck " + button.textContent.trim()
       : "Couldn't load " + title + ". Check the DJ server is running.");
   });

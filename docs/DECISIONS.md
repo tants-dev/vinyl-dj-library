@@ -217,3 +217,15 @@ Every stored BPM/key value keeps a `source` field (`beatport` / `getsongbpm` / `
 **Why:** The page is used standing at the decks, choosing the next record, and a list of thumbnails didn't feel like that. Flipping has to feel physical, which a request per record can't. Sending everything is affordable because the collection is small. The options are computed in Python because the filter rules already live there; a second copy in JavaScript could disagree with the crate, and couldn't be covered by pytest.
 
 **Implications:** The cursor starts in the crate, not in search, because `1` and `2` load decks and are also typed in searches. `/` moves to search. Genre now matches whole names, so "House" no longer includes "Deep House". The page is about 1.4 MB unfiltered at 53 records and 399 tracks, fine from localhost; most of that is each track's edit form. A collection several times the size would need the forms fetched on demand first. The pick lists and shortcuts need JavaScript, and are checked in a browser, not by the test suite.
+
+---
+
+## ADR-018: Saved crates keep mixing notes against pairs of tracks
+
+**Status:** Accepted (2026-12-24)
+
+**Decision:** A crate saved for a mix is a named, ordered list of library tracks, in three new tables: `savedcrate`, `savedcratetrack` and `savedcratenote`. A note on how two tracks mix is stored against the crate and the pair, in order. It shows only while the second track comes straight after the first. A crate holds each track at most once. There is no log of practice runs and no older versions: changing a crate changes it.
+
+**Why:** The crate is something to read before practising and to look back on, so it stays a plain list. A note such as "hard swap in the breakdowns" describes two tracks together, and means nothing next to either one alone. Keeping it on a place in the list, or on the first track, would attach it to the wrong mix as soon as the order changed. Allowing a track twice would make "the note from A into B" ambiguous, for something rare in a vinyl mix.
+
+**Implications:** Notes for separated pairs stay in the database unseen, and return if the pair does. They go when the crate is deleted. Crates show current library details, not copies, so a corrected BPM appears in old crates too. This relies on the Discogs sync never deleting tracks: if that changes, records sold since would vanish from old crates, so whoever changes it must handle that first. In code these are "saved crates", because `crate` already means the library view (ADR-016); on screen they are just Crates.

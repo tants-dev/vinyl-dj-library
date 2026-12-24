@@ -19,7 +19,8 @@ vinyl-dj-library/
     ARCHITECTURE_TARGET.md
     DECISIONS.md
   db/
-    models.py        -- Release, Track, BpmKeyData, BpmKeyConflict, DeckSlot (SQLModel).
+    models.py        -- Release, Track, BpmKeyData, BpmKeyConflict, DeckSlot,
+                          SavedCrate, SavedCrateTrack, SavedCrateNote (SQLModel).
                           Release.date_added is when the record entered the Discogs
                           collection, and is what the default library sort orders on
                           — distinct from discogs_synced_at, which is near-identical
@@ -59,6 +60,14 @@ vinyl-dj-library/
                               tracklist as printed on the record (A10 after A9).
                               genre, artist and year can repeat in the query, and
                               genre matches whole names.
+      saved_crates.py   -- GET /crates (every saved crate, newest first); GET /crates/{id}
+                              (for reading, or ?edit=1 for the controls); POST /crates,
+                              /crates/{id}, /crates/{id}/delete; adding, moving and
+                              removing under /crates/{id}/tracks/{track_id}; GET
+                              /crates/{id}/search. GET and POST /add-to-crate/... serve
+                              the chooser other pages open. Every edit request carries
+                              the whole form, so a note being typed is never lost. Not
+                              to be confused with crate.py, the library view.
       conflicts.py      -- GET /conflicts (review queue: values an automated source
                               disputes, "yours vs theirs" per field);
                               POST /conflicts/{id}/accept | /reject. Also exports
@@ -340,3 +349,4 @@ Every page shares one navigation bar (`base.html`): **Home** (`/`), **Library** 
 - *(2026-12-24)* **Covers are saved locally** (group 2 of `crate-view`). Pages used to load every cover from Discogs, so none showed offline. A sync now saves them to `covers/`, and every page uses the saved copy when there is one ([ADR-015](DECISIONS.md#adr-015-covers-are-saved-as-files-named-by-release-id)). 14 new tests (387 total); an autouse fixture keeps the suite away from the real folder. Verified with a real sync: 53 releases in 87s, 53 covers saved (2.4 MB), BPM/key data unchanged, and covers showing with the internet blocked.
 - *(2026-12-24)* **New look on every page** (group 3 of `crate-view`). The stylesheet was rewritten around a small set of variables: neutral dark surfaces, text at 4.5:1 or better, and one accent with a fixed meaning. Navigation marks the current page, occasional actions moved into a menu, source badges became plain text, and BPM/key fields stay hidden until you press Edit. `PATCH /track/{id}/bpm-key` now accepts `bpm_source` and `key_source` alongside `source`, so a key corrected by hand after a clip analysis is stored as `manual`; before, it was labelled as analysed, so it missed the protection manual values get. 10 new tests (397 total). Checked in a browser against a copy of the database: every page, the menu, editing, save errors, and each label combination from the Analyse page. The library is still a list; the crate is group 4.
 - *(2026-12-24)* **The library became a crate** (group 4 of `crate-view`, [ADR-016](DECISIONS.md#adr-016-the-library-is-a-crate-sent-whole-and-flipped-in-the-browser)). One sleeve at the front, tracks grouped by side beside it, arrow keys to flip and select, `1` and `2` to load a deck, `/` to search. Genre, artist and year take several ticks and narrow each other. Going back from a release returns to the same record and filters. Sort order and conflicts link carried over. `test_crate.py` covers the query, counts and markup (436 tests in total). Keys, swiping, pick lists, editing, returning, reduced motion and a stopped server were checked in headless Chrome against a copy of the database; swiping used simulated events, not a real trackpad.
+- *(2026-12-24)* **Saved crates** (`saved-crates` OpenSpec change, [ADR-018](DECISIONS.md#adr-018-saved-crates-keep-mixing-notes-against-pairs-of-tracks)). A Crates page keeps the tracks of a mix in playing order, with a note for the whole crate and notes between neighbouring tracks that show only while the pair is together. Crates open for reading; Edit shows the controls, and fields save as you leave them. Tracks are added from a search in the crate, or with the plus button on the library, record and track pages, which opens a chooser. The toast message moved from `crate.js` to `toast.js`, so every page can use it. Three new tables, no changes to existing ones. 41 new tests (477 in total). Checked in headless Chrome against a copy of the database: reordering by keyboard, notes hiding and returning, library shortcuts staying quiet behind the chooser, and a stopped server. Not yet used for a real mix.

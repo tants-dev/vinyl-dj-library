@@ -1,0 +1,24 @@
+{# Tracks to add to the crate being edited. Each Add sends the edit form too,
+   so a note still being typed is saved before the list is redrawn. #}
+{% if query and not results %}
+  <p class="empty-state">No matches for "{{ query }}".</p>
+{% endif %}
+{% for r in results %}
+  <div class="crate-result">
+    <span class="crate-name">
+      <strong>{{ r.position }} &middot; {{ r.title }}</strong>
+      <small>{{ r.artists }}, {{ r.release_title }}</small>
+    </span>
+    <span class="crate-result-values">{{ "%.0f"|format(r.bpm) if r.bpm else "" }} {{ r.camelot_key or r.key or "" }}</span>
+    <button
+      type="button"
+      data-crate-edit
+      hx-post="/crates/{{ crate.id }}/tracks/{{ r.track_id }}"
+      hx-include="#crate-form"
+      hx-target="#crate-tracks"
+      hx-swap="innerHTML"
+      hx-sync="#crate-form:queue all"
+      aria-label="Add {{ r.title }}"
+    >Add</button>
+  </div>
+{% endfor %}

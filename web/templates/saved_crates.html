@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Crates{% endblock %}
+{% block content %}
+  <h1>Crates</h1>
+
+  <form class="new-crate" method="post" action="/crates">
+    <input type="text" name="name" placeholder="Name a new crate" aria-label="Name a new crate" autocomplete="off" {% if error %}aria-describedby="crate-error"{% endif %}>
+    <button type="submit" class="btn-primary">Create</button>
+  </form>
+  {% if error %}<p class="save-error" id="crate-error" role="alert">{{ error }}</p>{% endif %}
+
+  {% if crates %}
+    <ul class="crate-list">
+      {% for row in crates %}
+        <li>
+          <a href="/crates/{{ row.crate.id }}">
+            <strong>{{ row.crate.name }}</strong>
+            <span>{{ row.count }} track{{ "s" if row.count != 1 }}</span>
+            <span>{{ row.created }}</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty-state">No crates yet. Name one above to start it.</p>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,14 @@
+{# Fills the dialog in base.html. #}
+<h2 id="choose-crate-title">Add {{ track.title }} to</h2>
+{% if crates %}
+  <div class="choose-crate-list">
+    {% for row in crates %}
+      <button type="button" data-crate-edit data-crate-chosen hx-post="/add-to-crate/{{ track.id }}/{{ row.crate.id }}" hx-swap="none">
+        <span>{{ row.crate.name }}</span> <small>{{ row.count }} track{{ "s" if row.count != 1 }}</small>
+      </button>
+    {% endfor %}
+  </div>
+{% else %}
+  <p>There are no crates yet. Create one on the <a href="/crates">Crates page</a> first.</p>
+{% endif %}
+<form method="dialog"><button type="submit">Cancel</button></form>

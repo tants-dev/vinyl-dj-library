@@ -103,3 +103,38 @@ class DeckSlot(SQLModel, table=True):
     loaded_at: Optional[str] = None
 
     track: Optional[Track] = Relationship()
+
+
+class SavedCrate(SQLModel, table=True):
+    """A named list of tracks in playing order, kept for one mix.
+
+    "Saved" sets it apart from the library's own crate view
+    (api/routes/crate.py). On screen it's just a crate.
+    """
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    name: str
+    note: Optional[str] = None
+    created_at: str
+
+
+class SavedCrateTrack(SQLModel, table=True):
+    """A track's place in a saved crate. The key allows each track once."""
+
+    crate_id: int = Field(foreign_key="savedcrate.id", primary_key=True)
+    track_id: int = Field(foreign_key="track.id", primary_key=True)
+    position: int = Field(description="From 1, with no gaps")
+
+
+class SavedCrateNote(SQLModel, table=True):
+    """How one track mixes into another, within one crate.
+
+    Belongs to the pair rather than to a place in the list, so it shows only
+    while the second track comes straight after the first, and comes back if
+    they're put together again (docs/DECISIONS.md ADR-018).
+    """
+
+    crate_id: int = Field(foreign_key="savedcrate.id", primary_key=True)
+    from_track_id: int = Field(foreign_key="track.id", primary_key=True)
+    to_track_id: int = Field(foreign_key="track.id", primary_key=True)
+    note: str

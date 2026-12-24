@@ -115,6 +115,18 @@ deck_slot
   deck (PK)        -- 1 or 2
   track_id (FK -> tracks.id, nullable)
   loaded_at
+
+saved_crate
+  id (PK)
+  name, note, created_at
+
+saved_crate_track
+  crate_id, track_id (PK together)
+  position         -- from 1, no gaps
+
+saved_crate_note
+  crate_id, from_track_id, to_track_id (PK together)
+  note             -- shown only while the pair is together, in that order
 ```
 
 `camelot_key` is derived/stored alongside standard key notation since Camelot wheel notation is what DJs actually use for harmonic mixing — computing it at write time avoids a lookup-table join on every search. Both key columns are written through `parse_key()`, so whatever notation was typed, one canonical spelling is stored.
@@ -135,6 +147,7 @@ Schema changes to a live database go through the hand-written, idempotent migrat
 - `GET /library-status` — last synced and tracks needing BPM/key, for the menu.
 - `GET /conflicts`, `POST /conflicts/{id}/accept|reject` — review queue for values an automated source disputes.
 - `GET /decks`, `GET /decks/panel`, `POST /decks/{1|2}/load|clear`, `POST /decks/swap` — the decks view and its state. The panel endpoint exists to be polled, so the view can sit in a separate window.
+- `GET /crates`, `GET /crates/{id}` — saved crates, and one crate for reading or editing, with `POST` routes to create, save, delete, and add, move or remove tracks. `/add-to-crate/{track_id}` adds from any other page.
 - `POST /shutdown` — stops the local server (self-`SIGTERM`), for convenience exiting from the UI instead of the terminal.
 - No auth — bound to localhost by default; LAN access is the user's own network, not exposed publicly.
 
@@ -147,6 +160,7 @@ Schema changes to a live database go through the hand-written, idempotent migrat
 - Filters: search text, BPM range, and pick lists for genre, artist and year that take several ticks and narrow each other. They survive going to a record and back, along with the record at the front.
 - Sort by recently added (the default), artist, or release date. Recently added leads because "what have I bought lately" is the question asked standing at the shelf; it needs `date_added`, which only the Discogs collection listing carries.
 - **Decks view**: two decks side by side with the BPM difference and the pitch percentage each needs to match the other. Styled as stylised 1210s either side of a mixer strip — recognisable at a glance, but not skeuomorphic: no spinning platter, no drawn tonearm, because what matters in a dark room is big flat numbers. Each deck links through to its track page so the edit form stays one click away.
+- **Saved crates**: the tracks of a mix in playing order, to read before practising or look back on, with notes between neighbouring tracks ([ADR-018](DECISIONS.md#adr-018-saved-crates-keep-mixing-notes-against-pairs-of-tracks)). Plain to read; controls appear only on Edit.
 - Designed to be legible at a glance on a tablet propped up near turntables — large type for BPM/key, minimal clicking.
 
 ## Tech stack

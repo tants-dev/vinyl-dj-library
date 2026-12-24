@@ -71,6 +71,7 @@ def test_track_detail_no_discogs_metadata_is_clickable(session, client):
     # wrapped in <a> tags. The only links allowed are:
     #   - global "Home" nav link (/)
     #   - "← back to library" and the global "Vinyl" nav link (/vinyl)
+    #   - global "Crates" nav link (/crates)
     #   - global "Decks" nav link (/decks)
     #   - global "Analyse" nav link (/tap-bpm)
     #   - "Analyse this track" button on the featured track (/tap-bpm?track_id=…)
@@ -82,6 +83,7 @@ def test_track_detail_no_discogs_metadata_is_clickable(session, client):
     expected = {
         "/",                              # global nav (home)
         "/vinyl",                         # back to library + global nav
+        "/crates",                        # global nav
         "/decks",                         # global nav
         "/tap-bpm",                       # global nav
         f"/tap-bpm?track_id={t1.id}",    # Analyse this track (featured) + tracklist row

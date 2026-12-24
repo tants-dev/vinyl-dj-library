@@ -1,0 +1,40 @@
+{# A saved crate's tracks in playing order, with the note for each mix between
+   its two tracks. Expects crate, rows and editing. #}
+{% if not rows %}
+  <p class="empty-state">{% if editing %}Nothing in here yet. Find the first track below.{% else %}Nothing in here yet. Choose Edit to add tracks.{% endif %}</p>
+{% endif %}
+<ol class="set">
+  {% for row in rows %}
+    {% set track = row.track %}
+    {% set release = track.release %}
+    {% set data = track.bpm_key %}
+    {% set cover = cover_src(release.id, release.cover_image_url) %}
+    <li>
+      <div class="set-track">
+        <span class="set-number">{{ loop.index }}</span>
+        <span class="set-cover">{% if cover %}<img src="{{ cover }}" alt="" onerror="this.remove()">{% endif %}</span>
+        <span class="set-position">{{ track.position }}</span>
+        <a href="/track/{{ track.id }}" class="set-name">
+          <strong>{{ track.title }}</strong>
+          <small>{{ track.artists or release.artists }}</small>
+        </a>
+        <span class="set-bpm">{% if data and data.bpm %}{{ "%.0f"|format(data.bpm) }}{% else %}<span class="set-missing" title="No BPM yet">&ndash;</span>{% endif %}</span>
+        <span class="set-key">{% if data and (data.camelot_key or data.key) %}{{ data.camelot_key or data.key }}{% else %}<span class="set-missing" title="No key yet">&ndash;</span>{% endif %}</span>
+        {% if editing %}
+          {# aria-disabled at the ends, not disabled, which would drop focus
+             part-way through moving a track by keyboard. #}
+          <span class="set-actions" hx-target="#crate-tracks" hx-swap="innerHTML">
+            <button type="button" data-crate-edit id="earlier-{{ track.id }}" hx-post="/crates/{{ crate.id }}/tracks/{{ track.id }}/move?by=-1" aria-label="Move {{ track.title }} earlier" title="Earlier" {% if loop.first %}aria-disabled="true"{% endif %}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 12.5 6-6 6 6"/></svg></button>
+            <button type="button" data-crate-edit id="later-{{ track.id }}" hx-post="/crates/{{ crate.id }}/tracks/{{ track.id }}/move?by=1" aria-label="Move {{ track.title }} later" title="Later" {% if loop.last %}aria-disabled="true"{% endif %}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 7.5 6 6 6-6"/></svg></button>
+            <button type="button" data-crate-edit data-crate-remove hx-post="/crates/{{ crate.id }}/tracks/{{ track.id }}/remove" aria-label="Remove {{ track.title }}">Remove</button>
+          </span>
+        {% endif %}
+      </div>
+      {% if editing and row.next %}
+        <textarea class="set-note" rows="1" name="pair-{{ track.id }}-{{ row.next.id }}" placeholder="How do they mix?" aria-label="Note for mixing {{ track.title }} into {{ row.next.title }}">{{ row.note or "" }}</textarea>
+      {% elif row.note %}
+        <p class="set-note">{{ row.note }}</p>
+      {% endif %}
+    </li>
+  {% endfor %}
+</ol>

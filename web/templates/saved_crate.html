@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ crate.name }}{% endblock %}
+{% block content %}
+  <p><a href="/crates" class="back-link">&larr; all crates</a></p>
+
+  {% if editing %}
+    {# Saved whenever a field is left, and by every button inside it, which all
+       send the whole form. Done is an ordinary submit. #}
+    <form
+      id="crate-form"
+      method="post"
+      action="/crates/{{ crate.id }}"
+      hx-post="/crates/{{ crate.id }}"
+      hx-trigger="change"
+      hx-swap="none"
+      hx-sync="this:queue all"
+      data-crate-edit
+    >
+      <div class="crate-heading">
+        <input type="text" name="name" value="{{ crate.name }}" aria-label="Crate name" autocomplete="off">
+        <button type="submit" class="btn-primary">Done</button>
+      </div>
+      {% if error %}<p class="save-error" role="alert">{{ error }}</p>{% endif %}
+      <textarea name="note" rows="2" placeholder="A note for the whole crate, or a link to the recording" aria-label="Note for the whole crate">{{ crate.note or "" }}</textarea>
+
+      <div id="crate-tracks">{% include "partials/saved_crate_tracks.html" %}</div>
+    </form>
+
+    <div class="crate-add">
+      <input
+        type="search"
+        name="q"
+        placeholder="Find a track to add"
+        aria-label="Find a track to add"
+        autocomplete="off"
+        hx-get="/crates/{{ crate.id }}/search"
+        hx-target="#crate-search-results"
+        hx-trigger="input changed delay:200ms, search"
+        hx-sync="this:replace"
+      >
+      <div id="crate-search-results"></div>
+    </div>
+
+    <button
+      type="button"
+      class="crate-delete"
+      data-crate-edit
+      hx-post="/crates/{{ crate.id }}/delete"
+      hx-swap="none"
+      hx-confirm="Delete this crate and its notes? The tracks stay in your library."
+    >Delete crate</button>
+  {% else %}
+    <div class="crate-heading">
+      <h1>{{ crate.name }}</h1>
+      <a href="/crates/{{ crate.id }}?edit=1" class="btn">Edit</a>
+    </div>
+    <p class="crate-facts">{{ rows | length }} track{{ "s" if rows | length != 1 }}, started {{ created }}</p>
+    {# urlize escapes the note before linking the addresses in it. #}
+    {% if crate.note %}<p class="crate-note">{{ crate.note | urlize(target="_blank") }}</p>{% endif %}
+
+    {% include "partials/saved_crate_tracks.html" %}
+  {% endif %}
+{% endblock %}
