@@ -28,17 +28,17 @@ The app stays usable after every group. "Checked in the browser" means the runni
 
 ## 4. The crate
 
-- [ ] 4.1 Add a function that groups and orders a record's tracks by side; verify with unit tests for A9/A10, positions without sides, and bare sides such as "A"
-- [ ] 4.2 Add the crate query, returning records with their tracks and which tracks match; verify with tests for text, BPM range, both together, several genres, artists and years at once, whole-name genre matching, and each sort order
-- [ ] 4.3 Add the linked filter options: each list's values and counts under every filter but its own; verify with tests that lists narrow each other, a list isn't narrowed by its own ticks, a ticked option with no records stays, and each count matches the crate it produces
-- [ ] 4.4 Add `GET /crate` and render the same fragment from `/vinyl`; verify with tests that both give the same records for the same filters, and that `/search` is unchanged
-- [ ] 4.5 Build the crate layout: front sleeve, top edges behind, details, tracklist and stand-in sleeve; verify in the browser with short, long, no-BPM and missing-cover records
-- [ ] 4.6 Add `crate.js` for flipping by key, pointer and swipe, selecting tracks, and turning sides; verify each in the browser, including both ends of the crate and reduced motion
-- [ ] 4.7 Add the `1`, `2`, `/`, Enter and Escape keys; verify in the browser that they work in the crate and that typing in a field never loads a deck
-- [ ] 4.8 Build the genre, artist and year pick lists, updated along with the crate; verify in the browser finding, ticking several, keyboard use, that a list stays open with its focus while ticking, and that its keys never flip or load
-- [ ] 4.9 Update `filters.js` to refresh the crate and remember the front record and every ticked option; verify in the browser that opening a release and going back returns to the same record and filters
-- [ ] 4.10 Add editing and Analyse to the crate's tracks; verify in the browser that saving a BPM keeps the front record in place
-- [ ] 4.11 Update ROADMAP, both ARCHITECTURE docs and add an ADR for replacing the list with the crate; verify the full test suite passes
+- [x] 4.1 Add a function that groups and orders a record's tracks by side; verify with unit tests for A9/A10, positions without sides, and bare sides such as "A"
+- [x] 4.2 Add the crate query, returning records with their tracks and which tracks match; verify with tests for text, BPM range, both together, several genres, artists and years at once, whole-name genre matching, and each sort order
+- [x] 4.3 Add the linked filter options: each list's values and counts under every filter but its own; verify with tests that lists narrow each other, a list isn't narrowed by its own ticks, a ticked option with no records stays, and each count matches the crate it produces
+- [x] 4.4 Add `GET /crate` and render the same fragment from `/vinyl`; verify with tests that both give the same records for the same filters, and that `/search` is unchanged
+- [x] 4.5 Build the crate layout: front sleeve, top edges behind, details, tracklist and stand-in sleeve; verify in the browser with short, long, no-BPM and missing-cover records
+- [x] 4.6 Add `crate.js` for flipping by key, pointer and swipe, selecting tracks, and turning sides; verify each in the browser, including both ends of the crate and reduced motion
+- [x] 4.7 Add the `1`, `2`, `/`, Enter and Escape keys; verify in the browser that they work in the crate and that typing in a field never loads a deck
+- [x] 4.8 Build the genre, artist and year pick lists, updated along with the crate; verify in the browser finding, ticking several, keyboard use, that a list stays open with its focus while ticking, and that its keys never flip or load
+- [x] 4.9 Update `filters.js` to refresh the crate and remember the front record and every ticked option; verify in the browser that opening a release and going back returns to the same record and filters
+- [x] 4.10 Add editing and Analyse to the crate's tracks; verify in the browser that saving a BPM keeps the front record in place
+- [x] 4.11 Update ROADMAP, both ARCHITECTURE docs and add an ADR for replacing the list with the crate; verify the full test suite passes
 
 ## 5. Decks strip
 

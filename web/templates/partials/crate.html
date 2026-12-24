@@ -1,0 +1,88 @@
+{# Every record that fits the filters. web/static/crate.js shows one at a time,
+   and web/static/picks.js draws the pick lists from the options below. #}
+<script type="application/json" id="crate-options">{{ options | tojson }}</script>
+{% if not records %}
+  <div class="crate-empty">
+    {% if filtered %}
+      <p>Nothing in the crate matches that.</p>
+      <button type="button" onclick="clearFilters()">Show every record</button>
+    {% else %}
+      <p>The crate is empty.</p>
+      <p class="crate-hint">Choose Sync Discogs, under "Sync and more", to fill it.</p>
+    {% endif %}
+  </div>
+{% else %}
+  <section class="crate" aria-label="Crate">
+    <div class="stack">
+      {% for record in records %}
+        {% set r = record.release %}
+        {% set cover = cover_src(r.id, r.cover_image_url) %}
+        <div class="sleeve" {% if not loop.first %}hidden{% endif %}>
+          {# Under the cover, so it shows if there isn't one or it won't load. #}
+          <div class="sleeve-plain">
+            <strong>{{ r.title }}</strong>
+            <span>{{ r.artists }}</span>
+            <span class="sleeve-catalog">{{ r.catalog_number or "" }}</span>
+          </div>
+          {% if cover %}<img src="{{ cover }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    <div class="flip">
+      <button type="button" data-flip="-1" aria-label="Previous record"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg></button>
+      <div class="abouts" aria-live="polite">
+        {% for record in records %}
+          {% set r = record.release %}
+          <div class="about" data-release="{{ r.id }}" {% if not loop.first %}hidden{% endif %}>
+            <h2><a href="/release/{{ r.id }}">{{ r.title }}</a></h2>
+            <p>{{ r.artists }}</p>
+            <p class="about-small">{{ [r.label, r.catalog_number, r.year] | select | join(", ") }}</p>
+            <p class="about-small">{{ loop.index }} of {{ loop.length }}</p>
+          </div>
+        {% endfor %}
+      </div>
+      <button type="button" data-flip="1" aria-label="Next record"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 4 6 6-6 6"/></svg></button>
+    </div>
+  </section>
+
+  <section class="tracklists" aria-label="Tracks">
+    {% for record in records %}
+      <div class="tracklist" {% if record.selected %}data-selected="{{ record.selected }}"{% endif %} {% if not loop.first %}hidden{% endif %}>
+        {% if record.long %}
+          <div class="side-tabs">
+            {% for group in record.sides %}
+              <button type="button" data-turn="{{ loop.index0 }}" aria-pressed="false">{% if group.side %}Side {{ group.side }}{% else %}Other{% endif %}</button>
+            {% endfor %}
+          </div>
+        {% endif %}
+        <div class="track-scroll">
+          {% for group in record.sides %}
+            <div class="side">
+              {% if group.side and not record.long %}<h3>Side {{ group.side }}</h3>{% endif %}
+              {% for row in group.tracks %}
+                {% set track = row.track %}
+                <div
+                  class="crate-row{% if highlight %} {{ 'crate-hit' if track.id in record.matching else 'crate-quiet' }}{% endif %}"
+                  data-track="{{ track.id }}"
+                >
+                  <span class="crate-number">{{ row.number or "" }}</span>
+                  <span class="crate-name">
+                    <strong>{{ track.title }}</strong>
+                    {% if track.artists and track.artists != record.release.artists %}<small>{{ track.artists }}</small>{% endif %}
+                  </span>
+                  {# Takes the BPM's place. Hidden by CSS once there is one, so
+                     it goes as soon as a BPM is saved. #}
+                  <a class="btn crate-analyse" href="/tap-bpm?track_id={{ track.id }}" aria-label="Analyse {{ track.title }}">Analyse</a>
+                  {% include "partials/bpm_key_cell.html" %}
+                  {% with track_id = track.id %}{% include "partials/deck_buttons.html" %}{% endwith %}
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="crate-hint">Discogs has no tracklist for this record.</p>
+          {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+  </section>
+{% endif %}

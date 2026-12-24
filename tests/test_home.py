@@ -23,14 +23,14 @@ def test_home_page_is_not_the_vinyl_library(client):
     # Regression guard for the T0 split: the search form and filters belong to
     # /vinyl, not to the landing page. Sync is in the menu every page shares.
     resp = client.get("/")
-    assert 'hx-get="/search"' not in resp.text
+    assert 'hx-get="/crate"' not in resp.text
     assert 'id="controls"' not in resp.text
 
 
 def test_vinyl_route_serves_the_library(client):
     resp = client.get("/vinyl")
     assert resp.status_code == 200
-    assert 'hx-get="/search"' in resp.text
+    assert 'hx-get="/crate"' in resp.text
     assert 'hx-post="/sync"' in resp.text
 
 

@@ -48,15 +48,6 @@ def ids(releases):
     return [r.id for r in releases]
 
 
-def results_of(page):
-    """Just the results region.
-
-    Every artist in the collection also appears in the filter dropdown, so
-    asserting order against the whole page passes whatever the results say.
-    """
-    return page.split('id="results"', 1)[1]
-
-
 # --- the orders themselves ------------------------------------------------
 
 
@@ -167,16 +158,6 @@ def test_sort_applies_to_track_results_too(session, client):
     assert text.index("Aaliyah Track") < text.index("Zephyr Track")
 
 
-def test_vinyl_page_renders_the_sort_control_set_to_match_the_url(session, client):
-    seed(session)
-
-    page = client.get("/vinyl", params={"sort": "artist"}).text
-    text = results_of(page)
-
-    assert '<option value="artist" selected>' in page
-    assert text.index("Aaliyah") < text.index("Zephyr")
-
-
 def test_vinyl_page_marks_the_default_for_the_url_tidying_in_filters_js(session, client):
     """filters.js keeps a control sitting at its default out of the URL, and
     reads that default off the element."""
@@ -186,15 +167,3 @@ def test_vinyl_page_marks_the_default_for_the_url_tidying_in_filters_js(session,
 
     assert 'data-default="{}"'.format(DEFAULT_SORT) in text
     assert '<option value="{}" selected>'.format(DEFAULT_SORT) in text
-
-
-def test_sort_survives_alongside_the_other_filters(session, client):
-    seed(session)
-
-    resp = client.get("/vinyl", params={"sort": "release_date", "year": "2024"})
-    results = results_of(resp.text)
-
-    assert resp.status_code == 200
-    assert "Aaliyah" in results
-    assert "Zephyr" not in results
-    assert '<option value="release_date" selected>' in resp.text

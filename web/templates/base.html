@@ -15,7 +15,7 @@
   <script src="/static/htmx.min.js?v={{ startup_ts }}"></script>
   <script src="/static/htmx-json-enc.js?v={{ startup_ts }}"></script>
 </head>
-<body>
+<body class="{% block page_class %}{% endblock %}">
   <nav class="site-nav" aria-label="Main">
     <a href="/" class="home-nav-link"{{ current("/") }}>Home</a>
     <a href="/vinyl" class="vinyl-nav-link"{{ current("/vinyl", ("/release/", "/track/", "/conflicts")) }}>Library</a>
@@ -65,6 +65,7 @@
     {% block content %}{% endblock %}
   </main>
   <script src="/static/menu.js?v={{ startup_ts }}"></script>
+  {% block scripts %}{% endblock %}
   <script src="/static/filters.js?v={{ startup_ts }}"></script>
   <script src="/static/decks.js?v={{ startup_ts }}"></script>
   <script src="/static/bpm-key-form.js?v={{ startup_ts }}"></script>

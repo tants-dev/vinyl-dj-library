@@ -126,7 +126,8 @@ BPM and key carry **separate provenance** ([ADR-009](DECISIONS.md#adr-009-bpm-an
 Schema changes to a live database go through the hand-written, idempotent migrations in `db/session.py` ([ADR-010](DECISIONS.md#adr-010-schema-migrations-are-hand-written-and-idempotent-run-on-startup)) — `SQLModel.metadata.create_all()` only creates missing tables and will silently ignore an altered column.
 
 ### 5. FastAPI backend (`api/main.py`)
-- `GET /search?q=...` — fuzzy search across artist/title/label/catalog number, returns release+track+BPM/key, instant (local SQLite query only).
+- `GET /crate` — every record that fits the filters, with its tracks and what each pick list can offer. Rendered by the library page too.
+- `GET /search?q=...` — search across artist/title/label/catalog number, returning track rows for the Decks page. Local SQLite query only.
 - `GET /release/{id}` — full release detail with all tracks and their BPM/key.
 - `POST /sync` — triggers a Discogs collection sync.
 - `POST /enrich` — triggers the enrichment pipeline over unenriched tracks.
@@ -139,11 +140,11 @@ Schema changes to a live database go through the hand-written, idempotent migrat
 
 ### 6. Browser UI (`web/`)
 - Server-rendered (Jinja2) with light htmx/JS for instant search-as-you-type, no SPA build step (per [ADR-002](DECISIONS.md#adr-002-python--fastapi--sqlite-as-the-core-stack)).
-- Search-first landing page: type artist/title/label/catalog number → results show cover art, BPM and key.
+- **Crate**: the library shows one sleeve at the front with its tracks, BPMs and keys beside it, and the edges of the next records behind ([ADR-016](DECISIONS.md#adr-016-the-library-is-a-crate-sent-whole-and-flipped-in-the-browser)). Worked by keyboard: arrows flip and select, `1` and `2` load a deck, `/` searches.
 - Release detail view: full tracklist with per-track BPM/key and where each came from, with inline edit fields that stay hidden until asked for.
 - One navigation bar on every page with the current page marked. Sync, enrich, quit and the library status sit in its menu; open conflicts are linked from the library.
 - Dark booth look: neutral surfaces, text at 4.5:1 or better, and one yellow accent that only ever means the live deck, the selection or the current page.
-- Browse filters — year, genre, artist and BPM range — that survive navigating to a record and back, since going back and forth between records by one artist is the normal way this gets used.
+- Filters: search text, BPM range, and pick lists for genre, artist and year that take several ticks and narrow each other. They survive going to a record and back, along with the record at the front.
 - Sort by recently added (the default), artist, or release date. Recently added leads because "what have I bought lately" is the question asked standing at the shelf; it needs `date_added`, which only the Discogs collection listing carries.
 - **Decks view**: two decks side by side with the BPM difference and the pitch percentage each needs to match the other. Styled as stylised 1210s either side of a mixer strip — recognisable at a glance, but not skeuomorphic: no spinning platter, no drawn tonearm, because what matters in a dark room is big flat numbers. Each deck links through to its track page so the edit form stays one click away.
 - Designed to be legible at a glance on a tablet propped up near turntables — large type for BPM/key, minimal clicking.

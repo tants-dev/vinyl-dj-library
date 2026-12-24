@@ -1,79 +1,96 @@
-/* Keeps the library's filters alive across navigation.
- *
- * Filtering down to one artist and then opening a record used to throw the
- * filters away, so going back and forth between records by the same artist
- * meant re-picking them every time.
+/* The library's filters: refreshes the crate as they change, and keeps them,
+ * with the record at the front, alive across navigation.
  *
  * Two small mechanisms, because they cover different ways back into the
  * library:
- *   - history.replaceState keeps the address bar in sync with the filters,
- *     so a browser Back from a release page lands on the filtered list.
- *   - sessionStorage carries the same query string onto the "back to search"
- *     and "Vinyl" links, which are plain hrefs and know nothing about it.
+ *   - history.replaceState keeps the address bar in step, so a browser Back
+ *     from a release page lands on the same record and filters.
+ *   - sessionStorage carries the same query string onto the "back to library"
+ *     and "Library" links, which are plain hrefs and know nothing about it.
  */
 (function () {
   var STORAGE_KEY = "vinyl-filters";
   var form = document.getElementById("controls");
 
-  function defaultFor(name) {
-    var field = form.querySelector('[name="' + name + '"][data-default]');
-    return field ? field.getAttribute("data-default") : "";
+  function pointLinks(query) {
+    document.querySelectorAll('a[href="/vinyl"], a[href^="/vinyl?"]').forEach(function (link) {
+      link.setAttribute("href", "/vinyl" + query);
+    });
   }
+
+  if (!form) {
+    // Anywhere else in the app: point the ways back at the view you left.
+    try {
+      pointLinks(sessionStorage.getItem(STORAGE_KEY) || "");
+    } catch (e) {
+      /* storage disabled: the links still open the whole library */
+    }
+    return;
+  }
+
+  var front = new URLSearchParams(location.search).get("record");
+  var refreshTimer;
+  var rememberTimer;
 
   function currentQuery() {
     var active = new URLSearchParams();
-    new URLSearchParams(new FormData(form)).forEach(function (value, name) {
+    new FormData(form).forEach(function (value, name) {
       value = value.trim();
-      // Skip anything sitting at its default — a control like the sort order
-      // always submits a value, and pinning it in the URL every time would
-      // bury the filters that actually matter.
-      if (value === "" || value === defaultFor(name)) return;
-      active.set(name, value);
+      // Skip anything sitting at its default. The sort order always has a
+      // value, and pinning it every time would bury the filters that matter.
+      var field = form.querySelector('[name="' + name + '"][data-default]');
+      if (value === "" || (field && value === field.dataset.default)) return;
+      // append, because genre, artist and year can each repeat
+      active.append(name, value);
     });
+    if (front) active.set("record", front);
     var query = active.toString();
     return query ? "?" + query : "";
   }
 
   function remember() {
+    clearTimeout(rememberTimer);
     var query = currentQuery();
     try {
       sessionStorage.setItem(STORAGE_KEY, query);
     } catch (e) {
-      /* private browsing / storage disabled — the URL still works */
+      /* storage disabled: the URL still works */
     }
     history.replaceState(null, "", "/vinyl" + query);
+    pointLinks(query);
   }
 
-  if (form) {
-    form.addEventListener("input", remember);
-    form.addEventListener("change", remember);
-    // Capture whatever the page was loaded with, filters included.
-    remember();
-
-    window.clearFilters = function () {
-      form.querySelectorAll("input").forEach(function (input) {
-        input.value = "";
-      });
-      form.querySelectorAll("select").forEach(function (select) {
-        // A control with a default resets to it, not to blank.
-        select.value = select.getAttribute("data-default") || "";
-      });
-      remember();
-      htmx.ajax("GET", "/search", { target: "#results", swap: "innerHTML" });
-    };
+  function refresh(delay) {
+    clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(function () {
+      htmx.trigger(form, "crate:refresh");
+    }, delay);
   }
 
-  // Anywhere else in the app, point the ways back into the library at the
-  // filtered view rather than the whole collection.
-  var stored = null;
-  try {
-    stored = sessionStorage.getItem(STORAGE_KEY);
-  } catch (e) {
-    stored = null;
-  }
-  if (stored) {
-    document.querySelectorAll('a[href="/vinyl"]').forEach(function (link) {
-      link.setAttribute("href", "/vinyl" + stored);
+  form.addEventListener("input", function (event) {
+    var name = event.target.name;
+    if (!name) return; // the find box inside a pick list
+    refresh(name === "q" ? 200 : name.indexOf("bpm_") === 0 ? 400 : 0);
+  });
+
+  // crate.js reports which record is at the front. Browsers limit how often
+  // the address may change, so holding an arrow key waits until it stops.
+  document.addEventListener("crate:front", function (event) {
+    front = event.detail.release;
+    clearTimeout(rememberTimer);
+    rememberTimer = setTimeout(remember, 150);
+  });
+  // Unless you leave first.
+  document.addEventListener("click", remember, true);
+
+  window.clearFilters = function () {
+    form.querySelectorAll("input").forEach(function (input) {
+      if (input.type === "checkbox") input.checked = false;
+      else input.value = "";
     });
-  }
+    form.querySelectorAll("select").forEach(function (select) {
+      select.value = select.dataset.default || "";
+    });
+    refresh(0);
+  };
 })();

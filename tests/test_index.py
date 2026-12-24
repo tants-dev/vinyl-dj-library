@@ -57,7 +57,6 @@ def test_search_form_handles_enter_key_via_htmx_not_native_submit(session, clien
     # artist entirely, which looked like the search being cleared. "submit"
     # must be explicitly listed in hx-trigger for htmx to intercept Enter.
     resp = client.get("/vinyl")
-    assert 'hx-trigger="input changed delay:200ms from:input[name=\'q\']' in resp.text
     form = resp.text.split('id="controls"')[1]
     assert "submit" in form.split('hx-trigger="')[1].split('"')[0]
 

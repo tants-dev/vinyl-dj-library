@@ -7,7 +7,8 @@
 document.body.addEventListener("htmx:afterRequest", function (event) {
   var button = event.detail.elt;
   if (!button || !button.hasAttribute("data-deck-load")) return;
-  if (event.detail.failed) return;
+  // Not `failed`, which htmx leaves unset when the server can't be reached.
+  if (!event.detail.successful) return;
 
   button.classList.add("deck-load-btn-flash");
   setTimeout(function () {

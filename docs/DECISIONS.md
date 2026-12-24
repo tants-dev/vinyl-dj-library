@@ -205,3 +205,15 @@ Every stored BPM/key value keeps a `source` field (`beatport` / `getsongbpm` / `
 **Why:** Search already works offline, but every cover was loaded from Discogs, so a sleeve-led library would be a row of blanks without a connection. Storing images in SQLite was the alternative, and would bloat the one file that gets copied by hand for backups. A "saved" column could fall out of step with the folder, and would need a migration to say what the folder already says.
 
 **Implications:** A cover is downloaded when its file is missing or its URL has changed since the last sync. The outdated file is deleted before the download, because the new URL is stored whether or not the download works, and a leftover file would never be retried. A failed cover never fails the sync. The first sync after this change takes a little longer, as it fetches every cover. Deleting `covers/` is safe: the next sync refills it.
+
+---
+
+## ADR-016: The library is a crate, sent whole and flipped in the browser
+
+**Status:** Accepted (2026-12-24)
+
+**Decision:** The library page shows one record at a time, with its tracks beside the sleeve, instead of a list of rows. `GET /crate` returns every record that fits the filters, tracks included, and `web/static/crate.js` flips through them without asking the server for anything. Genre, artist and year are pick lists that take several ticks, and each offers only what the other filters leave possible. Those options and their counts are worked out on the server and sent with the records. `/search` keeps returning track rows, now only for the Decks page.
+
+**Why:** The page is used standing at the decks, choosing the next record, and a list of thumbnails didn't feel like that. Flipping has to feel physical, which a request per record can't. Sending everything is affordable because the collection is small. The options are computed in Python because the filter rules already live there; a second copy in JavaScript could disagree with the crate, and couldn't be covered by pytest.
+
+**Implications:** The cursor starts in the crate, not in search, because `1` and `2` load decks and are also typed in searches. `/` moves to search. Genre now matches whole names, so "House" no longer includes "Deep House". The page is about 1.4 MB unfiltered at 53 records and 399 tracks, fine from localhost; most of that is each track's edit form. A collection several times the size would need the forms fetched on demand first. The pick lists and shortcuts need JavaScript, and are checked in a browser, not by the test suite.

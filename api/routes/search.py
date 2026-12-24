@@ -14,10 +14,6 @@ router = APIRouter()
 SEARCH_LIMIT = 50
 BROWSE_LIMIT = 200
 
-# Filter names the library page round-trips through the URL, so a filtered
-# view survives navigating away and back (see web/static/filters.js).
-FILTER_PARAMS = ("q", "year", "genre", "artist", "bpm_min", "bpm_max", "sort")
-
 # (value, label) for the sort dropdown, in the order they're offered.
 SORT_OPTIONS = (
     ("date_added", "Recently added"),
@@ -177,8 +173,8 @@ def search_tracks(
 def results_context(session: Session, filters: dict) -> dict:
     """Pick the result shape for a set of filters, and render the data for it.
 
-    Returns the partial to include plus its context, so the full page and the
-    htmx fragment can't drift apart.
+    Used by the search box on the Decks page. The library has its own query,
+    in api/routes/crate.py.
     """
     if filters["q"] or filters["bpm_min"] is not None or filters["bpm_max"] is not None:
         return {
@@ -198,24 +194,6 @@ def results_context(session: Session, filters: dict) -> dict:
         ),
         "filters": filters,
     }
-
-
-def get_filter_options(session: Session) -> dict:
-    """Distinct years/genres/artists actually present in the collection, for
-    populating the browse-list filter dropdowns.
-    """
-    releases = session.exec(select(Release)).all()
-    years = sorted({r.year for r in releases if r.year}, reverse=True)
-    artists = sorted({r.artists for r in releases if r.artists})
-    genre_set = set()
-    for r in releases:
-        for field in (r.genres, r.styles):
-            if field:
-                for g in field.split(","):
-                    g = g.strip()
-                    if g:
-                        genre_set.add(g)
-    return {"years": years, "genres": sorted(genre_set), "artists": artists}
 
 
 @router.get("/search", response_class=HTMLResponse)

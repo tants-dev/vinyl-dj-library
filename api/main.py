@@ -15,6 +15,7 @@ from sync.covers import COVERS_DIR, cover_src
 from api.routes import (
     analyze,
     conflicts,
+    crate,
     decks,
     enrich,
     release,
@@ -65,6 +66,7 @@ COVERS_DIR.mkdir(exist_ok=True)
 app.mount("/covers", StaticFiles(directory=str(COVERS_DIR)), name="covers")
 
 app.include_router(vinyl.router)
+app.include_router(crate.router)
 app.include_router(conflicts.router)
 app.include_router(decks.router)
 app.include_router(track_id.router)

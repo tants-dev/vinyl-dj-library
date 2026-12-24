@@ -1,7 +1,8 @@
-"""Filtering the library by BPM range, and keeping filters across navigation.
+"""Filtering /search by BPM range. The library's own filters are covered in
+test_crate.py.
 
 BPM lives on the track, not the release, so a BPM range can't be answered
-with the release list — any BPM bound switches the page to track rows.
+with the release list — any BPM bound switches the results to track rows.
 """
 
 from db.models import BpmKeyData, Release, Track
@@ -163,45 +164,3 @@ def test_junk_in_a_bpm_field_is_ignored(session, client):
     resp = client.get("/search", params={"bpm_min": "abc"})
 
     assert resp.status_code == 200
-
-
-# --- Filters survive navigation ------------------------------------------
-
-
-def test_vinyl_page_renders_a_filtered_url_already_filtered(session, client):
-    """Landing on a filtered URL — via browser Back, or a rewritten "back to
-    search" link — must not reset to the whole collection."""
-    seed(session)
-
-    resp = client.get("/vinyl", params={"bpm_min": "140", "bpm_max": "147"})
-
-    assert resp.status_code == 200
-    assert "Hard One" in resp.text
-    assert "Slow One" not in resp.text
-
-
-def test_vinyl_page_shows_the_filter_controls_set_to_match(session, client):
-    seed(session)
-
-    resp = client.get("/vinyl", params={"artist": "Alarico", "bpm_min": "140"})
-
-    assert '<option value="Alarico" selected>' in resp.text
-    assert 'name="bpm_min"' in resp.text and 'value="140"' in resp.text
-
-
-def test_vinyl_page_with_no_filters_is_unchanged(session, client):
-    seed(session)
-
-    resp = client.get("/vinyl")
-
-    assert 'href="/release/1"' in resp.text
-    assert 'href="/release/2"' in resp.text
-
-
-def test_vinyl_page_preserves_a_text_query(session, client):
-    seed(session)
-
-    resp = client.get("/vinyl", params={"q": "Hard"})
-
-    assert "Hard One" in resp.text
-    assert 'value="Hard"' in resp.text

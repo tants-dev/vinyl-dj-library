@@ -42,8 +42,8 @@ vinyl-dj-library/
     routes/
       vinyl.py          -- GET /vinyl (the vinyl library: search form, browse list,
                               filter dropdowns). Was GET / until
-                              Phase T0. Takes the same filter query params as /search
-                              and renders through the same results_context(), so a
+                              Phase T0. Takes the same filter query params as /crate
+                              and renders through the same crate_context(), so a
                               filtered URL renders already filtered with its controls
                               set to match -- that's what makes filters survive
                               navigating away and back. Also GET /library-status:
@@ -52,6 +52,13 @@ vinyl-dj-library/
                               nothing about the library needn't supply it.
       track_id.py       -- GET /track-id. Placeholder page, no logic behind it.
                               Real UI arrives in Phase T5.
+      crate.py          -- GET /crate (htmx partial): every record that fits the
+                              filters with its tracks, plus what each pick list can
+                              offer. /vinyl renders the same fragment through
+                              crate_context(). tracks_by_side() groups and orders a
+                              tracklist as printed on the record (A10 after A9).
+                              genre, artist and year can repeat in the query, and
+                              genre matches whole names.
       conflicts.py      -- GET /conflicts (review queue: values an automated source
                               disputes, "yours vs theirs" per field);
                               POST /conflicts/{id}/accept | /reject. Also exports
@@ -203,8 +210,9 @@ vinyl-dj-library/
                               featured, once in its normal tracklist position) without a
                               duplicate DOM id or two htmx-editable forms targeting the same
                               element — only the featured instance is editable/has an id.
-        release_list.html  -- the browsable release list (used both for the index page's
-                              default view and the filtered /search?q= response)
+        crate.html         -- the crate: every sleeve, title and tracklist, all but
+                              the front one hidden, and the pick-list options as JSON
+        release_list.html  -- release rows, for a /search with no text or BPM range
         results.html      -- track rows. A div rather than one big <a>, because the deck
                               buttons can't legally sit inside an anchor.
         deck_buttons.html  -- the shared "load onto deck 1/2" control, included by
@@ -214,6 +222,12 @@ vinyl-dj-library/
                               wholesale by every deck action and by the 2s poll, so the
                               two sides and the pitch figures can never disagree.
     static/
+      crate.js            -- flipping (keys, buttons, swipe), selecting tracks, turning
+                              sides, loading decks with 1 and 2, and the messages
+                              that confirm it. Shortcuts are ignored while typing
+      picks.js            -- draws the genre, artist and year pick lists from the
+                              options sent with the crate, without closing an open
+                              list, moving focus or reordering it
       htmx.min.js        -- vendored locally (not a CDN reference) so search stays offline
       htmx-json-enc.js    -- vendored htmx extension, lets the edit form POST JSON bodies
                               matching the existing PATCH endpoint's contract
@@ -229,13 +243,11 @@ vinyl-dj-library/
                               PATCH /track/{id}/bpm-key with a source for each value:
                               local_analysis if it's still what the clip found,
                               manual if it was typed, tapped or corrected.
-      filters.js          -- keeps the library's filters alive across navigation:
-                              history.replaceState so the address bar matches the
-                              filters (browser Back works) plus sessionStorage to
-                              rewrite the "back to search" and "Vinyl" links (plain
-                              hrefs that know nothing about the filters). Two
-                              mechanisms because they cover different routes back in.
-                              Also owns clearFilters().
+      filters.js          -- refreshes the crate as filters change, and keeps the filters
+                              and front record alive across navigation:
+                              history.replaceState so browser Back works, plus
+                              sessionStorage to rewrite the "back to library" and
+                              "Library" links. Also owns clearFilters().
       decks.js            -- flashes a deck-load button on success. Needed because the
                               load swaps nothing on the page it was clicked from.
       menu.js             -- closes the menu on use, on a click elsewhere, or on Escape
@@ -255,7 +267,7 @@ vinyl-dj-library/
 
 Every page shares one navigation bar (`base.html`): **Home** (`/`), **Library** (`/vinyl`), **Decks** (`/decks`) and **Analyse** (`/tap-bpm`), with the current page underlined in yellow; release, track and conflict pages mark Library. On the right, a "Sync and more" menu holds Sync Discogs, Enrich BPM/key, Quit (which confirms, then POSTs to `/shutdown`), and the library status. Sync and enrich report progress and results below the bar, outside the menu, so they stay visible when it closes. Links back into the library say "← back to library" and point at `/vinyl`. The Analyse link goes to `web/templates/tap_bpm.html` — a live tap-tempo counter for records with no BPM data at all anywhere (the fastest manual fallback while standing at the decks), plus a "Currently playing" section stubbed "coming soon" reserved for a future mic-based live-analysis feature that's meant to live on the same page, above the tap counter.
 
-**Tests:** `tests/` has 397 pytest cases covering everything with real logic — `enrich/camelot.py` (exhaustive Camelot wheel mapping), `enrich/sources/getsongbpm.py` (request shape — title-only search, since the API doesn't filter by artist server-side; artist-matching is exact-normalized, not substring, with a regression test for the "Air"/"Fairground Attraction" false-positive case; the dict-shaped "no result" response; unicode sharp-sign handling; HTTP error propagation; every enharmonic key spelling round-tripping through `to_camelot()`), `sync/discogs_sync.py` (pagination, the Release/Track upsert behavior, the Track-id-preservation-on-resync regression test, the artist-join formatting verified against real multi-artist examples, missing-credential and HTTP-error errors), `enrich/pipeline.py` (a source raising mid-batch doesn't abort the rest of the tracks; the release-artist-fallback regression test; track-level artist takes priority over release-level when both present), `api/routes/search.py`'s `browse_releases`/`get_filter_options` (year/genre/artist filtering and combinations, distinct-value dedup) plus a regression test hitting the real `/search` route (not just the helper function) with the empty-string filter params an unselected `<select>` actually sends — this is the test that would have caught the `year: Optional[int]` 422 bug if it had existed before the live-browser pass found it, `/track/{id}` GET (featured track + full release render, manual-entry form positioned before the tracklist, no duplicate `bpm-key-{id}` DOM id, only one `<a>` tag — "back to search" — on the whole page, 404), the `/search` query (matches across track/release/artist/label/catalog number, case-insensitivity, no-match and no-BPM-yet states), `/release/{id}` (happy path + 404, no featured-track block), `/track/{id}/bpm-key` PATCH (create vs. update-in-place, per-field source stamping, BPM-only and key-only saves, blank fields reading as omitted rather than as a clear, both-blank and unparseable-key rejection, plus the htmx-vs-JSON response branch), `/sync` and `/enrich` (correct messages depending on whether any source is configured), `/shutdown` (mocks `os.kill` so the suite doesn't kill itself), and the index page's unenriched-track count. Newer suites: `tests/test_camelot.py` (every notation `parse_key` accepts, enharmonic normalisation, junk rejection, and that canonical output re-parses to itself — the migration re-runs it over every stored key on each startup), `tests/test_migration.py` (builds the *old* schema explicitly, since the fixtures below always start from current models, and covers the column split, per-field backfill, the Camelot-in-`key` repair, idempotency, and no-op on fresh/empty databases), `tests/test_bpm_filter.py` (range bounds, combining with the other filters, ordering, tracks with no BPM excluded, and `/vinyl` rendering a filtered URL already filtered with its controls set to match), `tests/test_decks.py` (`split_position` and `pitch_percent` as pure functions, plus load/clear/swap, the same record on both decks, empty slots, and that there's no third deck), and `tests/test_conflicts.py` (accept writes through and stores the key canonically, reject leaves the stored value alone, resolved rows are kept rather than deleted). Uses an in-memory SQLite DB per test (`tests/conftest.py`, `StaticPool` + dependency override on `get_session`) — never touches the real `vinyl_library.db`. Run with `pytest` (after `pip install -e '.[dev]'`). The stub modules (`enrich/sources/beatport.py`, `enrich/audio_analysis.py`) have no tests yet — nothing to verify until they're implemented against real credentials.
+**Tests:** `tests/` has 436 pytest cases covering everything with real logic — `enrich/camelot.py` (exhaustive Camelot wheel mapping), `enrich/sources/getsongbpm.py` (request shape — title-only search, since the API doesn't filter by artist server-side; artist-matching is exact-normalized, not substring, with a regression test for the "Air"/"Fairground Attraction" false-positive case; the dict-shaped "no result" response; unicode sharp-sign handling; HTTP error propagation; every enharmonic key spelling round-tripping through `to_camelot()`), `sync/discogs_sync.py` (pagination, the Release/Track upsert behavior, the Track-id-preservation-on-resync regression test, the artist-join formatting verified against real multi-artist examples, missing-credential and HTTP-error errors), `enrich/pipeline.py` (a source raising mid-batch doesn't abort the rest of the tracks; the release-artist-fallback regression test; track-level artist takes priority over release-level when both present), `api/routes/search.py`'s `browse_releases`/`get_filter_options` (year/genre/artist filtering and combinations, distinct-value dedup) plus a regression test hitting the real `/search` route (not just the helper function) with the empty-string filter params an unselected `<select>` actually sends — this is the test that would have caught the `year: Optional[int]` 422 bug if it had existed before the live-browser pass found it, `/track/{id}` GET (featured track + full release render, manual-entry form positioned before the tracklist, no duplicate `bpm-key-{id}` DOM id, only one `<a>` tag — "back to search" — on the whole page, 404), the `/search` query (matches across track/release/artist/label/catalog number, case-insensitivity, no-match and no-BPM-yet states), `/release/{id}` (happy path + 404, no featured-track block), `/track/{id}/bpm-key` PATCH (create vs. update-in-place, per-field source stamping, BPM-only and key-only saves, blank fields reading as omitted rather than as a clear, both-blank and unparseable-key rejection, plus the htmx-vs-JSON response branch), `/sync` and `/enrich` (correct messages depending on whether any source is configured), `/shutdown` (mocks `os.kill` so the suite doesn't kill itself), and the index page's unenriched-track count. Newer suites: `tests/test_camelot.py` (every notation `parse_key` accepts, enharmonic normalisation, junk rejection, and that canonical output re-parses to itself — the migration re-runs it over every stored key on each startup), `tests/test_migration.py` (builds the *old* schema explicitly, since the fixtures below always start from current models, and covers the column split, per-field backfill, the Camelot-in-`key` repair, idempotency, and no-op on fresh/empty databases), `tests/test_bpm_filter.py` (range bounds, combining with the other filters, ordering, tracks with no BPM excluded, and `/vinyl` rendering a filtered URL already filtered with its controls set to match), `tests/test_decks.py` (`split_position` and `pitch_percent` as pure functions, plus load/clear/swap, the same record on both decks, empty slots, and that there's no third deck), and `tests/test_conflicts.py` (accept writes through and stores the key canonically, reject leaves the stored value alone, resolved rows are kept rather than deleted). Uses an in-memory SQLite DB per test (`tests/conftest.py`, `StaticPool` + dependency override on `get_session`) — never touches the real `vinyl_library.db`. Run with `pytest` (after `pip install -e '.[dev]'`). The stub modules (`enrich/sources/beatport.py`, `enrich/audio_analysis.py`) have no tests yet — nothing to verify until they're implemented against real credentials.
 
 **Verified working** (manually tested by booting `uvicorn api.main:app` and curling each route, several real browser passes via the preview tool, and full runs against the real Discogs account):
 - `GET /` renders the browsable release list by default (all 42 real releases, cover art, label/catalog/year), with year/genre/artist filter dropdowns populated from the real collection's actual distinct values — confirmed live that selecting "Electronic" correctly narrows the list.
@@ -327,3 +339,4 @@ Every page shares one navigation bar (`base.html`): **Home** (`/`), **Library** 
   - 2 new tests (373 total). The script changes were checked in a real browser against a copy of the database, including saving with the server stopped.
 - *(2026-12-24)* **Covers are saved locally** (group 2 of `crate-view`). Pages used to load every cover from Discogs, so none showed offline. A sync now saves them to `covers/`, and every page uses the saved copy when there is one ([ADR-015](DECISIONS.md#adr-015-covers-are-saved-as-files-named-by-release-id)). 14 new tests (387 total); an autouse fixture keeps the suite away from the real folder. Verified with a real sync: 53 releases in 87s, 53 covers saved (2.4 MB), BPM/key data unchanged, and covers showing with the internet blocked.
 - *(2026-12-24)* **New look on every page** (group 3 of `crate-view`). The stylesheet was rewritten around a small set of variables: neutral dark surfaces, text at 4.5:1 or better, and one accent with a fixed meaning. Navigation marks the current page, occasional actions moved into a menu, source badges became plain text, and BPM/key fields stay hidden until you press Edit. `PATCH /track/{id}/bpm-key` now accepts `bpm_source` and `key_source` alongside `source`, so a key corrected by hand after a clip analysis is stored as `manual`; before, it was labelled as analysed, so it missed the protection manual values get. 10 new tests (397 total). Checked in a browser against a copy of the database: every page, the menu, editing, save errors, and each label combination from the Analyse page. The library is still a list; the crate is group 4.
+- *(2026-12-24)* **The library became a crate** (group 4 of `crate-view`, [ADR-016](DECISIONS.md#adr-016-the-library-is-a-crate-sent-whole-and-flipped-in-the-browser)). One sleeve at the front, tracks grouped by side beside it, arrow keys to flip and select, `1` and `2` to load a deck, `/` to search. Genre, artist and year take several ticks and narrow each other. Going back from a release returns to the same record and filters. Sort order and conflicts link carried over. `test_crate.py` covers the query, counts and markup (436 tests in total). Keys, swiping, pick lists, editing, returning, reduced motion and a stopped server were checked in headless Chrome against a copy of the database; swiping used simulated events, not a real trackpad.
