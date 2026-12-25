@@ -99,7 +99,7 @@ Goal: never silently lose a value counted by ear, and never silently ignore a da
 
 ## Phase 8 — Crate view
 
-Goal: the library feels like flipping through a crate, on a laptop beside the decks in a dim room. Planned in detail in `openspec/changes/crate-view/`; this is the summary.
+Goal: the library feels like flipping through a crate, on a laptop beside the decks in a dim room. Planned in detail in `openspec/changes/archive/2026-12-25-crate-view/`; the lasting requirements are in `openspec/specs/`. This is the summary.
 
 - [x] BPM/key bug fixes: keys shown without a BPM, corrected keys saved, failed saves explained (2026-12-24).
 - [x] Covers saved locally during sync and used on every page, so they work offline ([ADR-015](DECISIONS.md#adr-015-covers-are-saved-as-files-named-by-release-id)) (2026-12-24).
@@ -107,7 +107,8 @@ Goal: the library feels like flipping through a crate, on a laptop beside the de
 - [x] The crate itself: one sleeve at the front with its tracks beside it, keyboard flipping, and linked pick-list filters ([ADR-016](DECISIONS.md#adr-016-the-library-is-a-crate-sent-whole-and-flipped-in-the-browser)) (2026-12-24).
 - [x] Decks strip on the crate page, with a live deck and the pitch needed to match it ([ADR-017](DECISIONS.md#adr-017-one-deck-is-live-and-pitch-is-shown-against-it)) (2026-12-24).
 - [x] Final checks: every page, a pretend mix by keyboard alone, and a fresh design review (2026-12-24).
-- [ ] A real session at the decks, then archive the `crate-view` change.
+- [x] Archive the `crate-view` change (2026-12-25).
+- [ ] A real session at the decks, checking trackpad swipe, reading distance and wrong-deck loads.
 
 ## Part 1 stretch / future ideas (not committed)
 

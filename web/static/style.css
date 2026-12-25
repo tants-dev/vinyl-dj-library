@@ -1,6 +1,6 @@
 /* Dark booth: neutral surfaces so the sleeves supply the colour. Read from a
    step or two away in a dim room, so text stays at 4.5:1 or better.
-   See openspec/changes/crate-view/design.md. */
+   See openspec/changes/archive/2026-12-25-crate-view/design.md. */
 
 :root {
   color-scheme: dark;
