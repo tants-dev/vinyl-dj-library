@@ -63,6 +63,10 @@ The crate SHALL support these keys: left and right arrows flip records, up and d
 - **WHEN** the cursor is in a text field, number field or dropdown and the user presses `1`
 - **THEN** no track is loaded
 
+#### Scenario: Finding out the keys
+- **WHEN** the user presses `?` or chooses Keys in the navigation
+- **THEN** every key and what it does is listed, and none of them act until the list is closed
+
 #### Scenario: Leaving search
 - **WHEN** the cursor is in search and the user presses Enter or Escape
 - **THEN** the crate responds to its keys again and the search text is kept

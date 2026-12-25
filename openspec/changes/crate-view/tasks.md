@@ -51,8 +51,8 @@ The app stays usable after every group. "Checked in the browser" means the runni
 
 ## 6. Final checks
 
-- [ ] 6.1 Run Impeccable's `critique` on the crate and Decks pages and fix the serious findings; verify by comparing with the first review (22/40)
-- [ ] 6.2 Walk through a pretend mix using only the keyboard: find a record by BPM, load it, switch the live deck, find the next; verify nothing needs the mouse
+- [x] 6.1 Run Impeccable's `critique` on the crate and Decks pages and fix the serious findings; verify by comparing with the first review (22/40)
+- [x] 6.2 Walk through a pretend mix using only the keyboard: find a record by BPM, load it, switch the live deck, find the next; verify nothing needs the mouse
 
 ## Workflow follow-up
 

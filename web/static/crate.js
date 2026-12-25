@@ -11,6 +11,7 @@
   var sleeves, abouts, tracklists, stack;
   var at = 0;
   var row = null; // the selected track's row
+  var keep = null; // the place to return to after the next refresh
 
   function all(selector, within) {
     return [].slice.call((within || root).querySelectorAll(selector));
@@ -133,6 +134,7 @@
 
   document.addEventListener("keydown", function (event) {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (document.querySelector("dialog[open]")) return;
     var field = event.target.closest && event.target.closest("input, select, textarea");
     if (field) {
       // Leaving a filter keeps what's in it. Edit fields have their own Escape.
@@ -150,6 +152,7 @@
       1: function () { if (!event.repeat) load(1); },
       2: function () { if (!event.repeat) load(2); },
       d: function () { if (!event.repeat) switchLive(); },
+      "?": function () { document.getElementById("keys").showModal(); },
       "/": function () { document.querySelector('#controls [name="q"]').select(); },
     }[event.key === "D" ? "d" : event.key];
     if (!action) return;
@@ -215,6 +218,12 @@
     // Anything else that worked may have changed a deck: a load, a swap, or a
     // BPM saved for a track that's on one.
     if (worked && button !== strip && button.id !== "controls") htmx.trigger(document.body, "decks:changed");
+    // Records or BPMs may be new. An open edit is worth more than showing them.
+    if (worked && button.matches('[hx-post="/sync"], [hx-post="/enrich"]') &&
+        !root.querySelector(".edit-form:not([hidden])")) {
+      if (row) keep = { release: abouts[at].dataset.release, track: row.dataset.track };
+      htmx.trigger("#controls", "crate:refresh");
+    }
     if (!button.hasAttribute("data-deck-load")) return;
     var title = button.closest(".crate-row").querySelector(".crate-name strong").textContent;
     say(worked
@@ -223,7 +232,11 @@
   });
 
   document.body.addEventListener("htmx:afterSwap", function (event) {
-    if (event.detail.target === root) start(null);
+    if (event.detail.target === root) {
+      start(keep && keep.release);
+      if (keep) select(tracklists[at].querySelector('[data-track="' + keep.track + '"]') || row);
+      keep = null;
+    }
     drawPitches();
   });
 

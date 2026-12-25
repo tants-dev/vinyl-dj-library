@@ -22,6 +22,7 @@
     <a href="/decks" class="decks-nav-link"{{ current("/decks") }}>Decks</a>
     <a href="/tap-bpm" class="tap-bpm-nav-link"{{ current("/tap-bpm") }}>Analyse</a>
 
+    {% block nav_extra %}{% endblock %}
     {# The jobs you do now and then. The status is fetched on opening, so
        pages that know nothing about the library don't have to supply it. #}
     <details class="menu" hx-get="/library-status" hx-trigger="toggle[target.open]" hx-target="#menu-status">

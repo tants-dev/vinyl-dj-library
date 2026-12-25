@@ -61,3 +61,15 @@ def test_release_detail_has_no_featured_track_block(session, client):
 def test_release_not_found_returns_404(session, client):
     resp = client.get("/release/9999")
     assert resp.status_code == 404
+
+
+def test_tracks_are_listed_as_printed_on_the_record(session, client):
+    """Sorting positions as text put A10 before A2."""
+    session.add(Release(id=77, title="Long Side", artists="A"))
+    session.commit()
+    for position in ("B1", "A10", "A2", "A1"):
+        session.add(Track(release_id=77, position=position, title=f"Tune {position}."))
+    session.commit()
+    text = client.get("/release/77").text
+    places = [text.index(f"&middot; Tune {p}.") for p in ("A1", "A2", "A10", "B1")]
+    assert places == sorted(places)

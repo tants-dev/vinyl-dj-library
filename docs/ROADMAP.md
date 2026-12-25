@@ -106,7 +106,8 @@ Goal: the library feels like flipping through a crate, on a laptop beside the de
 - [x] New dark look on every page, simpler navigation, and edit fields hidden until needed (2026-12-24).
 - [x] The crate itself: one sleeve at the front with its tracks beside it, keyboard flipping, and linked pick-list filters ([ADR-016](DECISIONS.md#adr-016-the-library-is-a-crate-sent-whole-and-flipped-in-the-browser)) (2026-12-24).
 - [x] Decks strip on the crate page, with a live deck and the pitch needed to match it ([ADR-017](DECISIONS.md#adr-017-one-deck-is-live-and-pitch-is-shown-against-it)) (2026-12-24).
-- [ ] Final checks: every page end to end, a fresh design review, and a real session at the decks.
+- [x] Final checks: every page, a pretend mix by keyboard alone, and a fresh design review (2026-12-24).
+- [ ] A real session at the decks, then archive the `crate-view` change.
 
 ## Part 1 stretch / future ideas (not committed)
 
