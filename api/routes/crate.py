@@ -75,6 +75,10 @@ def tracks_by_side(tracks: List[Track]) -> List[dict]:
     ]
 
 
+def in_playing_order(tracks: List[Track]) -> List[Track]:
+    return [row["track"] for side in tracks_by_side(tracks) for row in side["tracks"]]
+
+
 def _genres(release: Release) -> List[str]:
     """Discogs genres and styles together, as whole names."""
     names = f"{release.genres or ''},{release.styles or ''}".split(",")

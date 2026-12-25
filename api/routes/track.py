@@ -7,6 +7,7 @@ from sqlmodel import Session
 
 from db.models import BpmKeyData, Track
 from db.session import get_session
+from api.routes.crate import in_playing_order
 from enrich.camelot import parse_key
 
 router = APIRouter()
@@ -48,7 +49,7 @@ def track_detail(track_id: int, request: Request, session: Session = Depends(get
         raise HTTPException(status_code=404, detail="Track not found")
 
     release = track.release
-    tracks = sorted(release.tracks, key=lambda t: t.position)
+    tracks = in_playing_order(release.tracks)
 
     return request.app.state.templates.TemplateResponse(
         request,

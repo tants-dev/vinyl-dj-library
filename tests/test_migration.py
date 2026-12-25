@@ -12,7 +12,7 @@ import sqlite3
 import pytest
 from sqlalchemy import create_engine, text
 
-from db.session import _migrate_bpm_key_sources, _repair_key_notation
+from db.session import _add_deck_live, _migrate_bpm_key_sources, _repair_key_notation
 
 OLD_SCHEMA = """
 CREATE TABLE bpmkeydata (
@@ -157,3 +157,54 @@ def test_migration_no_ops_on_an_empty_database(tmp_path):
         conn.execute(text("CREATE TABLE unrelated (id INTEGER PRIMARY KEY)"))
         _migrate_bpm_key_sources(conn)
         _repair_key_notation(conn)
+
+
+# --- deckslot.live ---------------------------------------------------------
+
+
+def _deck_db(tmp_path, *statements):
+    path = tmp_path / "decks.db"
+    conn = sqlite3.connect(path)
+    for statement in statements:
+        conn.execute(statement)
+    conn.commit()
+    conn.close()
+    return path
+
+
+def _add_live(path):
+    engine = create_engine(f"sqlite:///{path}")
+    with engine.begin() as conn:
+        _add_deck_live(conn)
+
+
+def _deck_rows(path):
+    conn = sqlite3.connect(path)
+    try:
+        return conn.execute("SELECT deck, track_id, live FROM deckslot ORDER BY deck").fetchall()
+    finally:
+        conn.close()
+
+
+def test_live_is_added_and_loaded_decks_are_kept(tmp_path):
+    path = _deck_db(
+        tmp_path,
+        "CREATE TABLE deckslot (deck INTEGER PRIMARY KEY, track_id INTEGER, loaded_at VARCHAR)",
+        "INSERT INTO deckslot VALUES (1, 394, 'then'), (2, 391, 'then')",
+    )
+    _add_live(path)
+    assert _deck_rows(path) == [(1, 394, 0), (2, 391, 0)]
+
+
+def test_a_chosen_live_deck_survives_running_again(tmp_path):
+    path = _deck_db(
+        tmp_path,
+        "CREATE TABLE deckslot (deck INTEGER PRIMARY KEY, track_id INTEGER, live BOOLEAN)",
+        "INSERT INTO deckslot VALUES (1, 394, 0), (2, 391, 1)",
+    )
+    _add_live(path)
+    assert _deck_rows(path) == [(1, 394, 0), (2, 391, 1)]
+
+
+def test_adding_live_no_ops_without_the_table(tmp_path):
+    _add_live(_deck_db(tmp_path, "CREATE TABLE unrelated (id INTEGER)"))

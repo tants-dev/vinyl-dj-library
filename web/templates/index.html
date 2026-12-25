@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Vinyl Library{% endblock %}
 {% block page_class %}page-crate{% endblock %}
+{% block nav_extra %}
+    <button type="button" class="nav-keys" onclick="document.getElementById('keys').showModal()">Keys <kbd>?</kbd></button>
+{% endblock %}
 {% block content %}
   <h1 class="visually-hidden">Vinyl Library</h1>
 
@@ -67,6 +70,34 @@
   <div id="crate">
     {% include "partials/crate.html" %}
   </div>
+  <dialog id="keys" class="keys" aria-labelledby="keys-title" closedby="any">
+    <h2 id="keys-title">Keys</h2>
+    <dl>
+      <div><dt><kbd>&larr;</kbd> <kbd>&rarr;</kbd></dt><dd>Flip through records</dd></div>
+      <div><dt><kbd>&uarr;</kbd> <kbd>&darr;</kbd></dt><dd>Choose a track, turning over at the end of a side</dd></div>
+      <div><dt><kbd>1</kbd> <kbd>2</kbd></dt><dd>Load the track onto that deck</dd></div>
+      <div><dt><kbd>D</kbd></dt><dd>Switch the live deck</dd></div>
+      <div><dt><kbd>/</kbd></dt><dd>Search. Enter or Esc returns to the crate</dd></div>
+      <div><dt><kbd>?</kbd></dt><dd>Show this list</dd></div>
+    </dl>
+    <form method="dialog"><button>Close</button></form>
+  </dialog>
+{% endblock %}
+{% block after_main %}
+  {# Polls for the same reason the Decks page does: a track loaded in another
+     window turns up here. decks:changed is raised by crate.js, so your own
+     changes don't wait for the poll. #}
+  <footer
+    id="strip"
+    class="strip"
+    aria-label="Decks"
+    hx-get="/decks/strip"
+    hx-trigger="every 2s, decks:changed from:body"
+    hx-sync="this:replace"
+    hx-swap="innerHTML"
+  >
+    {% include "partials/decks_strip.html" %}
+  </footer>
 {% endblock %}
 {% block scripts %}
   <script src="/static/picks.js?v={{ startup_ts }}"></script>

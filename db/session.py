@@ -50,6 +50,17 @@ def _add_release_date_added(conn) -> None:
     conn.execute(text("ALTER TABLE release ADD COLUMN date_added VARCHAR"))
 
 
+def _add_deck_live(conn) -> None:
+    """Add DeckSlot.live. Nobody has chosen yet, so neither deck is set, which
+    reads as deck 1."""
+    columns = _table_columns(conn, "deckslot")
+    if not columns or "live" in columns:
+        return
+    conn.execute(
+        text("ALTER TABLE deckslot ADD COLUMN live BOOLEAN NOT NULL DEFAULT 0")
+    )
+
+
 def _repair_key_notation(conn) -> None:
     """Rewrite stored keys into canonical notation with a matching Camelot code.
 
@@ -91,6 +102,7 @@ def _migrate() -> None:
     with engine.begin() as conn:
         _migrate_bpm_key_sources(conn)
         _add_release_date_added(conn)
+        _add_deck_live(conn)
         _repair_key_notation(conn)
 
 

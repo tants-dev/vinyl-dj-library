@@ -220,6 +220,18 @@ Every stored BPM/key value keeps a `source` field (`beatport` / `getsongbpm` / `
 
 ---
 
+## ADR-017: One deck is live, and pitch is shown against it
+
+**Status:** Accepted (2026-12-24)
+
+**Decision:** Exactly one deck is marked live: the one being matched to. It's a `live` column on `deckslot`, deck 1 until changed, and swapping the decks moves it with the record. The crate shows both decks along the bottom, and every track shows the pitch change it needs to match the live deck. Anything beyond 8% either way is dimmed.
+
+**Why:** Choosing the next record means comparing it with the one that's playing, and until now the app couldn't tell which that was. It's in the database for the reason in ADR-011: the library and Decks page can be open in separate windows and must agree. The limit is a fixed 8% because that's the range of a 1210's fader.
+
+**Implications:** Live is what the user says it is; the app can't hear which deck is playing. `live_deck()` reads only deck 2's flag, so there is always exactly one answer, even with no rows. The pitch sum exists twice, in `pitch_percent()` and in `web/static/crate.js`, because rendering each track's figure on the server would mean replacing the crate, and losing your place, on every deck change. Each points to the other. Half-time and double-time matches aren't recognised, so a 70 BPM track is dimmed against 140.
+
+---
+
 ## ADR-018: Saved crates keep mixing notes against pairs of tracks
 
 **Status:** Accepted (2026-12-24)

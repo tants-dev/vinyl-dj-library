@@ -258,3 +258,11 @@ def test_titles_cannot_break_out_of_the_page(session, client):
     session.commit()
     text = client.get("/crate").text
     assert "<b>x" not in text and "</script><img" not in text
+
+
+def test_the_keys_are_listed_on_the_page(session, client):
+    text = client.get("/vinyl").text
+    listed = text.split('<dialog id="keys"')[1].split("</dialog>")[0]
+    for key in ("&larr;", "&uarr;", "1", "2", "D", "/", "?"):
+        assert f"<kbd>{key}</kbd>" in listed
+    assert 'id="keys"' not in client.get("/decks").text

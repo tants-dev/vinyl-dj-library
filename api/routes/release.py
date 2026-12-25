@@ -1,9 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
-from sqlmodel import Session, select
+from sqlmodel import Session
 
-from db.models import Release, Track
+from db.models import Release
 from db.session import get_session
+from api.routes.crate import in_playing_order
 
 router = APIRouter()
 
@@ -16,9 +17,7 @@ def release_detail(
     if not release:
         raise HTTPException(status_code=404, detail="Release not found")
 
-    tracks = session.exec(
-        select(Track).where(Track.release_id == release_id).order_by(Track.position)
-    ).all()
+    tracks = in_playing_order(release.tracks)
 
     return request.app.state.templates.TemplateResponse(
         request,

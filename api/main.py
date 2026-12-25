@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from db.session import init_db
+from api.routes.decks import pitch_text
 from api.routes.search import SORT_OPTIONS
 from enrich.camelot import KEY_OPTIONS
 from sync.covers import COVERS_DIR, cover_src
@@ -61,6 +62,7 @@ app.state.templates.env.globals["startup_ts"] = int(time.time())
 app.state.templates.env.globals["key_options"] = KEY_OPTIONS
 app.state.templates.env.globals["sort_options"] = SORT_OPTIONS
 app.state.templates.env.globals["source_label"] = source_label
+app.state.templates.env.globals["pitch_text"] = pitch_text
 app.state.templates.env.globals["cover_src"] = cover_src
 app.mount("/static", StaticFiles(directory=str(WEB_DIR / "static")), name="static")
 COVERS_DIR.mkdir(exist_ok=True)

@@ -19,11 +19,11 @@
                actionable number when you're trying to ride two together. #}
             <div>
               <span class="mixer-pitch-deck">Deck 1</span>
-              <span class="mixer-pitch-value">{{ "%+.1f"|format(pitch_left_to_right) }}%</span>
+              <span class="mixer-pitch-value">{{ pitch_text(pitch_left_to_right) }}</span>
             </div>
             <div>
               <span class="mixer-pitch-deck">Deck 2</span>
-              <span class="mixer-pitch-value">{{ "%+.1f"|format(pitch_right_to_left) }}%</span>
+              <span class="mixer-pitch-value">{{ pitch_text(pitch_right_to_left) }}</span>
             </div>
           </div>
           <div class="mixer-hint">to match the other</div>
@@ -42,7 +42,20 @@
     {% endif %}
 
     <div class="deck deck-{{ d.deck }}">
-      <div class="deck-number">Deck {{ d.deck }}</div>
+      <div class="deck-number">
+        Deck {{ d.deck }}
+        {% if d.live %}
+          <span class="live-badge">Live</span>
+        {% else %}
+          <button
+            class="make-live"
+            hx-post="/decks/{{ d.deck }}/live"
+            hx-target="#decks-panel"
+            hx-swap="outerHTML"
+            aria-label="Make deck {{ d.deck }} live"
+          >Make live</button>
+        {% endif %}
+      </div>
 
       {% if not d.track %}
         <div class="platter platter-empty">

@@ -1,0 +1,43 @@
+{# Both decks along the bottom of the crate. data-live-bpm is what crate.js
+   works out each track's pitch from. Buttons swap nothing themselves: the
+   strip refreshes itself once they've worked. #}
+{% for d in decks %}
+  {% if loop.index == 2 %}
+    <div class="strip-gap">
+      {% if bpm_delta is not none %}<strong>{{ "%.1f"|format(bpm_delta) }}</strong> BPM apart{% endif %}
+      {% if decks[0].track or decks[1].track %}
+        <button type="button" class="strip-button" id="strip-swap" hx-post="/decks/swap" hx-swap="none">Swap decks</button>
+      {% endif %}
+    </div>
+  {% endif %}
+  <div class="strip-deck strip-deck-{{ d.deck }}" {% if d.live and d.bpm %}data-live-bpm="{{ d.bpm }}"{% endif %}>
+    {% if d.track %}
+      {% set cover = cover_src(d.release.id, d.cover_image_url) %}
+      {% if cover %}<img src="{{ cover }}" alt="">{% endif %}
+    {% endif %}
+    <div class="strip-what">
+      <div class="strip-tag">
+        Deck {{ d.deck }}
+        {% if d.live %}
+          <span class="live-badge">Live</span>
+        {% else %}
+          <button type="button" class="strip-button" id="strip-live" data-make-live="{{ d.deck }}" hx-post="/decks/{{ d.deck }}/live" hx-swap="none" aria-label="Make deck {{ d.deck }} live">Make live</button>
+        {% endif %}
+      </div>
+      {% if d.track %}
+        <a class="strip-title" href="/track/{{ d.track.id }}">{{ d.title }}</a>
+      {% else %}
+        <span class="strip-empty">Empty. Pick a track and press {{ d.deck }}.</span>
+      {% endif %}
+    </div>
+    {% if d.track %}
+      <div class="strip-facts">
+        <span class="strip-key">{{ d.camelot_key or "no key" }}</span>
+        {% if d.pitch is not none %}
+          <span class="strip-pitch{% if d.out_of_reach %} strip-far{% endif %}" title="Pitch change to match deck {{ live }}">{{ pitch_text(d.pitch) }}</span>
+        {% endif %}
+      </div>
+      <span class="strip-bpm"{% if not d.bpm %} title="No BPM yet"{% endif %}>{{ "%.0f"|format(d.bpm) if d.bpm else "?" }}</span>
+    {% endif %}
+  </div>
+{% endfor %}

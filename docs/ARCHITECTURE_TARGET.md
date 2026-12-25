@@ -115,6 +115,7 @@ deck_slot
   deck (PK)        -- 1 or 2
   track_id (FK -> tracks.id, nullable)
   loaded_at
+  live             -- set on the deck being matched to; neither set means deck 1
 
 saved_crate
   id (PK)
@@ -133,7 +134,7 @@ saved_crate_note
 
 BPM and key carry **separate provenance** ([ADR-009](DECISIONS.md#adr-009-bpm-and-key-carry-separate-provenance)). They don't reliably arrive together: databases often know a tempo but not a key, and at the decks you count the BPM by ear with no idea of the key. One `source` column made the two inseparable, which forced manual entry to supply both at once.
 
-`bpm_key_conflict` holds proposals an automated source made that disagree with a value entered by hand. Nothing is applied from it automatically ([ADR-012](DECISIONS.md#adr-012-manual-values-are-authoritative-disagreements-go-to-a-queue)). `deck_slot` is the two slots of the decks view; it lives in the database rather than the browser so the view can be its own window ([ADR-011](DECISIONS.md#adr-011-deck-state-lives-in-the-database-not-the-browser)).
+`bpm_key_conflict` holds proposals an automated source made that disagree with a value entered by hand. Nothing is applied from it automatically ([ADR-012](DECISIONS.md#adr-012-manual-values-are-authoritative-disagreements-go-to-a-queue)). `deck_slot` is the two slots of the decks view; it lives in the database rather than the browser so the view can be its own window ([ADR-011](DECISIONS.md#adr-011-deck-state-lives-in-the-database-not-the-browser)). One of them is always live ([ADR-017](DECISIONS.md#adr-017-one-deck-is-live-and-pitch-is-shown-against-it)).
 
 Schema changes to a live database go through the hand-written, idempotent migrations in `db/session.py` ([ADR-010](DECISIONS.md#adr-010-schema-migrations-are-hand-written-and-idempotent-run-on-startup)) — `SQLModel.metadata.create_all()` only creates missing tables and will silently ignore an altered column.
 
@@ -146,7 +147,7 @@ Schema changes to a live database go through the hand-written, idempotent migrat
 - `PATCH /track/{id}/bpm-key` — manual override entry point. Partial: supply a BPM, a key, or both; a blank field keeps its stored value, and only the fields written have their source stamped. `bpm_source` and `key_source` can differ, for a clip analysis corrected by hand.
 - `GET /library-status` — last synced and tracks needing BPM/key, for the menu.
 - `GET /conflicts`, `POST /conflicts/{id}/accept|reject` — review queue for values an automated source disputes.
-- `GET /decks`, `GET /decks/panel`, `POST /decks/{1|2}/load|clear`, `POST /decks/swap` — the decks view and its state. The panel endpoint exists to be polled, so the view can sit in a separate window.
+- `GET /decks`, `GET /decks/panel`, `GET /decks/strip`, `POST /decks/{1|2}/load|clear|live`, `POST /decks/swap` — the decks view and its state. The panel endpoint exists to be polled, so the view can sit in a separate window.
 - `GET /crates`, `GET /crates/{id}` — saved crates, and one crate for reading or editing, with `POST` routes to create, save, delete, and add, move or remove tracks. `/add-to-crate/{track_id}` adds from any other page.
 - `POST /shutdown` — stops the local server (self-`SIGTERM`), for convenience exiting from the UI instead of the terminal.
 - No auth — bound to localhost by default; LAN access is the user's own network, not exposed publicly.
@@ -159,6 +160,7 @@ Schema changes to a live database go through the hand-written, idempotent migrat
 - Dark booth look: neutral surfaces, text at 4.5:1 or better, and one yellow accent that only ever means the live deck, the selection or the current page.
 - Filters: search text, BPM range, and pick lists for genre, artist and year that take several ticks and narrow each other. They survive going to a record and back, along with the record at the front.
 - Sort by recently added (the default), artist, or release date. Recently added leads because "what have I bought lately" is the question asked standing at the shelf; it needs `date_added`, which only the Discogs collection listing carries.
+- **Decks strip**: both decks along the bottom of the crate, one marked live, with the pitch the other needs to match it. Every track shows its own figure, dimmed beyond 8% ([ADR-017](DECISIONS.md#adr-017-one-deck-is-live-and-pitch-is-shown-against-it)).
 - **Decks view**: two decks side by side with the BPM difference and the pitch percentage each needs to match the other. Styled as stylised 1210s either side of a mixer strip — recognisable at a glance, but not skeuomorphic: no spinning platter, no drawn tonearm, because what matters in a dark room is big flat numbers. Each deck links through to its track page so the edit form stays one click away.
 - **Saved crates**: the tracks of a mix in playing order, to read before practising or look back on, with notes between neighbouring tracks ([ADR-018](DECISIONS.md#adr-018-saved-crates-keep-mixing-notes-against-pairs-of-tracks)). Plain to read; controls appear only on Edit.
 - Designed to be legible at a glance on a tablet propped up near turntables — large type for BPM/key, minimal clicking.

@@ -23,6 +23,7 @@
     <a href="/decks" class="decks-nav-link"{{ current("/decks") }}>Decks</a>
     <a href="/tap-bpm" class="tap-bpm-nav-link"{{ current("/tap-bpm") }}>Analyse</a>
 
+    {% block nav_extra %}{% endblock %}
     {# The jobs you do now and then. The status is fetched on opening, so
        pages that know nothing about the library don't have to supply it. #}
     <details class="menu" hx-get="/library-status" hx-trigger="toggle[target.open]" hx-target="#menu-status">
@@ -65,6 +66,7 @@
   <main class="page">
     {% block content %}{% endblock %}
   </main>
+  {% block after_main %}{% endblock %}
   <dialog id="choose-crate" aria-labelledby="choose-crate-title"></dialog>
   <div class="toast" id="toast" role="status"></div>
   <script src="/static/menu.js?v={{ startup_ts }}"></script>

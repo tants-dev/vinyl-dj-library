@@ -1,7 +1,7 @@
 {% set editable = editable if editable is defined else true %}
 {% set data = track.bpm_key %}
 {% set key = (data.camelot_key or data.key) if data else none %}
-<div class="bpm-key" {% if editable %}id="bpm-key-{{ track.id }}"{% endif %}>
+<div class="bpm-key" {% if data and data.bpm %}data-bpm="{{ data.bpm }}"{% endif %} {% if editable %}id="bpm-key-{{ track.id }}"{% endif %}>
   <div class="bpm-key-values">
     {% if data and (data.bpm or key) %}
       {% if data.bpm %}
