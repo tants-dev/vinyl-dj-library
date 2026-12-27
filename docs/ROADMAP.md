@@ -112,7 +112,7 @@ Goal: the library feels like flipping through a crate, on a laptop beside the de
 
 ## Phase 9 — Saved crates
 
-Goal: keep each mix as a crate, track by track, to check before practising and to look back on. Planned in `openspec/changes/saved-crates/`. Replaces the setlist idea that was on the stretch list; crates are in playing order, not sorted by BPM.
+Goal: keep each mix as a crate, track by track, to check before practising and to look back on. Built 2026-12-24 to 2026-12-25 from the plan in `openspec/changes/archive/2026-12-27-saved-crates/`; the requirements are in `openspec/specs/saved-crates/`. Replaces the setlist idea that was on the stretch list; a mix is in playing order, and a set is listed by BPM.
 
 - [x] Crates page, and a crate that opens for reading: tracks in order, with notes between them ([ADR-018](DECISIONS.md#adr-018-saved-crates-keep-mixing-notes-against-pairs-of-tracks)) (2026-12-24).
 - [x] Editing: name, crate note, notes between tracks, reordering, removing, and a search to add tracks (2026-12-24).
