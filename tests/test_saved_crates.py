@@ -1,5 +1,6 @@
 """Saved crates: tracks in playing order, with notes between them."""
 
+import json
 import sqlite3
 
 import pytest
@@ -7,15 +8,29 @@ from sqlalchemy import create_engine
 from sqlmodel import SQLModel, select
 
 from api.routes.saved_crates import (
+    STARTER_SECTIONS,
+    add_sections,
     add_track,
+    crate_groups,
     crate_tracks,
+    move_section,
     move_track,
+    put_in_section,
+    remove_section,
     remove_track,
     save_pair_notes,
 )
-from db.models import BpmKeyData, Release, SavedCrate, SavedCrateNote, SavedCrateTrack, Track
+from db.models import (
+    BpmKeyData,
+    Release,
+    SavedCrate,
+    SavedCrateNote,
+    SavedCrateSection,
+    SavedCrateTrack,
+    Track,
+)
 
-TABLES = {"savedcrate", "savedcratetrack", "savedcratenote"}
+TABLES = {"savedcratesection", "savedcrate", "savedcratetrack", "savedcratenote"}
 
 
 @pytest.fixture
@@ -401,3 +416,186 @@ def test_adding_from_elsewhere(session, client, tracks):
 def test_messages_survive_names_that_headers_cannot_hold(session, client, tracks):
     crate = make_crate(session, name="Été ☀")
     assert client.post(f"/add-to-crate/{tracks[0]}/{crate}").status_code == 204
+
+
+# --- Mixes and sets -------------------------------------------------------
+
+
+def change_kind(client, crate, kind):
+    return client.post(f"/crates/{crate}/kind", data={"name": "Winter mix", "kind": kind})
+
+
+def test_a_crate_is_a_mix_unless_chosen(session, client):
+    client.post("/crates", data={"name": "One"})
+    client.post("/crates", data={"name": "Two", "kind": "set"})
+    client.post("/crates", data={"name": "Three", "kind": "nonsense"})
+    kinds = {c.name: c.kind for c in session.exec(select(SavedCrate)).all()}
+    assert kinds == {"One": "mix", "Two": "set", "Three": "mix"}
+
+
+def test_a_set_is_listed_by_bpm_with_unknowns_last(client, noted):
+    change_kind(client, noted, "set")
+    text = client.get(f"/crates/{noted}").text
+    places = [text.index(f"<strong>{t}</strong>") for t in ("Two", "One", "Three")]
+    assert places == sorted(places)  # 130, 131, unknown
+
+
+def test_a_set_has_no_numbers_moves_or_notes_between(client, noted):
+    edited = change_kind(client, noted, "set").text
+    reading = client.get(f"/crates/{noted}").text
+    for text in (edited, reading):
+        assert "set-number" not in text and "set-note" not in text and "hard swap" not in text
+    assert "earlier-" not in edited and "Remove" in edited
+
+
+def test_changing_to_a_set_and_back_keeps_order_and_notes(session, client, noted):
+    change_kind(client, noted, "set")
+    client.post(f"/crates/{noted}", data={"name": "Winter mix", "kind": "set"})
+    text = change_kind(client, noted, "mix").text
+    assert "hard swap" in text and "earlier-" in text
+    assert titles(session, noted) == ["One", "Two", "Three"]
+    assert notes(session, noted) == ["hard swap", None, None]
+
+
+# --- The count in the library ---------------------------------------------
+
+
+def test_the_library_counts_the_crates_a_record_is_in(session, client, tracks):
+    label = 'data-crates-for="1">{}</span>'
+    assert label.format("") in client.get("/vinyl").text
+    make_crate(session, tracks[:3])  # three tracks, one crate
+    assert label.format("in 1 crate") in client.get("/crate").text
+    make_crate(session, tracks[3:])
+    assert label.format("in 2 crates") in client.get("/crate").text
+
+
+def test_adding_from_the_library_sends_the_new_count(session, client, tracks):
+    crate = make_crate(session)
+    resp = client.post(f"/add-to-crate/{tracks[0]}/{crate}")
+    assert json.loads(said(resp))["crates"] == {"release": 1, "label": "in 1 crate"}
+
+
+# --- Sections -------------------------------------------------------------
+
+
+@pytest.fixture
+def split(session, tracks, noted):
+    """Openers holds One; Core holds Two; Closers is empty; Three is in none.
+    One into Two still has its note. Returns the three section ids."""
+    add_sections(session, noted, ["Openers", "Core", "Closers"])
+    ids = [s.id for s in session.exec(select(SavedCrateSection)).all()]
+    put_in_section(session, noted, tracks[0], ids[0])
+    put_in_section(session, noted, tracks[1], ids[1])
+    return ids
+
+
+def layout(session, crate_id):
+    groups = crate_groups(session, session.get(SavedCrate, crate_id))
+    return [
+        (g["section"].name if g["section"] else None, [r["track"].title for r in g["rows"]])
+        for g in groups
+    ]
+
+
+def test_tracks_sit_in_sections_with_the_rest_last(session, noted, split):
+    assert layout(session, noted) == [
+        ("Openers", ["One"]), ("Core", ["Two"]), ("Closers", []), (None, ["Three"]),
+    ]
+    assert positions(session, noted) == [1, 2, 3]
+
+
+def test_a_note_works_across_a_section_boundary(session, noted, split):
+    assert notes(session, noted) == ["hard swap", None, None]
+
+
+def test_moving_carries_a_track_into_the_next_section(session, tracks, noted, split):
+    move_track(session, noted, tracks[0], 1)
+    assert layout(session, noted)[:2] == [("Openers", []), ("Core", ["One", "Two"])]
+    move_track(session, noted, tracks[0], -1)
+    assert layout(session, noted)[:2] == [("Openers", ["One"]), ("Core", ["Two"])]
+    move_track(session, noted, tracks[2], -1)
+    assert layout(session, noted)[2:] == [("Closers", ["Three"])]
+
+
+def test_a_track_never_moves_later_into_no_section(session, tracks, noted, split):
+    put_in_section(session, noted, tracks[1], split[2])
+    before = layout(session, noted)
+    move_track(session, noted, tracks[1], 1)
+    assert layout(session, noted) == before
+    rows = {
+        r["track"].title: (r["first"], r["last"])
+        for g in crate_groups(session, session.get(SavedCrate, noted))
+        for r in g["rows"]
+    }
+    assert rows == {"One": (True, False), "Two": (False, True), "Three": (False, True)}
+
+
+def test_moving_a_section_takes_its_tracks(session, noted, split):
+    move_section(session, noted, split[1], -1)
+    assert layout(session, noted)[:2] == [("Core", ["Two"]), ("Openers", ["One"])]
+    assert titles(session, noted) == ["Two", "One", "Three"]
+
+
+def test_removing_a_section_keeps_its_tracks(session, noted, split):
+    remove_section(session, noted, split[1])
+    assert layout(session, noted) == [
+        ("Openers", ["One"]), ("Closers", []), (None, ["Two", "Three"]),
+    ]
+
+
+def test_a_set_lists_each_section_by_bpm(session, client, tracks, noted, split):
+    put_in_section(session, noted, tracks[1], split[0])
+    change_kind(client, noted, "set")
+    assert layout(session, noted)[0] == ("Openers", ["Two", "One"])  # 130, 131
+
+
+def test_reading_shows_headings_but_not_empty_sections(client, noted, split):
+    text = client.get(f"/crates/{noted}").text
+    assert text.index(">Openers ") < text.index(">Core ") < text.index(">No section ")
+    assert "Closers" not in text
+    assert "Closers" in client.get(f"/crates/{noted}?edit=1").text
+
+
+def test_a_crate_without_sections_has_no_headings(client, noted):
+    assert "section-heading" not in client.get(f"/crates/{noted}").text
+
+
+def test_the_usual_sections_can_be_added_at_once(session, client, noted):
+    assert "Split into Openers" in client.get(f"/crates/{noted}?edit=1").text
+    for _ in range(2):  # a second press adds nothing
+        text = client.post(f"/crates/{noted}/sections", data={"starter": "1"}).text
+    assert "Split into" not in text
+    assert [name for name, _ in layout(session, noted)] == [*STARTER_SECTIONS, None]
+
+
+def test_adding_and_renaming_a_section(session, client, noted, split):
+    client.post(f"/crates/{noted}/sections", data={"new_section": " Encore "})
+    client.post(f"/crates/{noted}", data={"name": "M", f"section-{split[0]}": "Warm up"})
+    client.post(f"/crates/{noted}", data={"name": "M", f"section-{split[1]}": " "})
+    names = [name for name, _ in layout(session, noted)]
+    assert names == ["Warm up", "Core", "Closers", "Encore", None]
+
+    resp = client.post(f"/crates/{noted}/sections", data={"new_section": " "})
+    assert "A section needs a name." in said(resp)
+    assert len(layout(session, noted)) == 5
+
+
+def test_choosing_a_section_for_a_track(session, client, tracks, noted, split):
+    url = f"/crates/{noted}/tracks/{tracks[2]}/section"
+    client.post(url, data={f"section-of-{tracks[2]}": str(split[0])})
+    assert layout(session, noted)[0] == ("Openers", ["One", "Three"])
+    client.post(url, data={f"section-of-{tracks[2]}": ""})
+    assert layout(session, noted)[-1] == (None, ["Three"])
+
+
+def test_new_tracks_go_to_the_picked_section(session, client, tracks, noted, split):
+    text = client.post(
+        f"/crates/{noted}/tracks/{tracks[3]}", data={"add_to": str(split[2])}
+    ).text
+    assert layout(session, noted)[2] == ("Closers", ["Four"])
+    assert f'<option value="{split[2]}" selected>' in text.split('id="add-to"')[1]
+
+
+def test_deleting_a_crate_deletes_its_sections(session, client, noted, split):
+    client.post(f"/crates/{noted}/delete")
+    assert session.exec(select(SavedCrateSection)).all() == []

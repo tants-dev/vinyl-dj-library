@@ -34,4 +34,12 @@ Needs `crate-view` section 4.
 
 ## 5. Final check
 
-- [ ] 5.1 Enter the user's current mix with them: create it, order it, add notes, reload and read it back; verify nothing is lost and the page is one they would practise from
+- [x] 5.1 Enter the user's current mix with them: create it, order it, add notes, reload and read it back; verify nothing is lost and the page is one they would practise from
+
+## 6. After first use
+
+- [x] 6.1 Add mix and set types, with a migration; verify with tests for existing crates, the default, the BPM order, and changing type and back
+- [x] 6.2 Show in the library how many crates a record is in; verify with tests for several tracks in one crate, and in the browser that adding a track updates it
+- [x] 6.3 Make notes between tracks stand out from the tracks; verify in the browser on the user's own mix
+- [x] 6.4 Update ROADMAP, both ARCHITECTURE docs and add an ADR for the two types; verify the full test suite passes
+- [x] 6.5 Add named sections to both types, with a migration; verify with tests for moving across boundaries, notes across them, removing a section and BPM order in a set, and in the browser on a copy of the user's own mix

@@ -12,7 +12,7 @@ import sqlite3
 import pytest
 from sqlalchemy import create_engine, text
 
-from db.session import _add_deck_live, _migrate_bpm_key_sources, _repair_key_notation
+from db.session import _add_crate_kind, _add_crate_track_section, _add_deck_live, _migrate_bpm_key_sources, _repair_key_notation
 
 OLD_SCHEMA = """
 CREATE TABLE bpmkeydata (
@@ -208,3 +208,44 @@ def test_a_chosen_live_deck_survives_running_again(tmp_path):
 
 def test_adding_live_no_ops_without_the_table(tmp_path):
     _add_live(_deck_db(tmp_path, "CREATE TABLE unrelated (id INTEGER)"))
+
+
+# --- savedcrate.kind --------------------------------------------------------
+
+
+def test_existing_crates_become_mixes_and_a_choice_survives(tmp_path):
+    path = tmp_path / "crates.db"
+    conn = sqlite3.connect(path)
+    conn.execute("CREATE TABLE savedcrate (id INTEGER PRIMARY KEY, name VARCHAR, note VARCHAR)")
+    conn.execute("INSERT INTO savedcrate VALUES (1, 'Winter mix', 'At home')")
+    conn.commit()
+    engine = create_engine(f"sqlite:///{path}")
+
+    def migrate():
+        with engine.begin() as c:
+            _add_crate_kind(c)
+        return conn.execute("SELECT name, note, kind FROM savedcrate").fetchall()
+
+    assert migrate() == [("Winter mix", "At home", "mix")]
+    conn.execute("UPDATE savedcrate SET kind = 'set'")
+    conn.commit()
+    assert migrate() == [("Winter mix", "At home", "set")]
+    conn.close()
+
+
+def test_adding_the_crate_kind_no_ops_without_the_table(tmp_path):
+    with create_engine(f"sqlite:///{tmp_path / 'none.db'}").begin() as conn:
+        _add_crate_kind(conn)
+
+
+def test_tracks_already_in_a_crate_start_in_no_section(tmp_path):
+    path = tmp_path / "tracks.db"
+    conn = sqlite3.connect(path)
+    conn.execute("CREATE TABLE savedcratetrack (crate_id INTEGER, track_id INTEGER, position INTEGER)")
+    conn.execute("INSERT INTO savedcratetrack VALUES (1, 7, 1)")
+    conn.commit()
+    for _ in range(2):
+        with create_engine(f"sqlite:///{path}").begin() as c:
+            _add_crate_track_section(c)
+    assert conn.execute("SELECT * FROM savedcratetrack").fetchall() == [(1, 7, 1, None)]
+    conn.close()

@@ -1,0 +1,9 @@
+{# Sits outside the edit form but belongs to it, so every edit remembers it. #}
+<span id="add-to"{% if oob %} hx-swap-oob="true"{% endif %}>
+  {% if sections %}
+    <select name="add_to" form="crate-form" aria-label="Section to add tracks to">
+      <option value="">To no section</option>
+      {% for section in sections %}<option value="{{ section.id }}"{% if section.id == add_to %} selected{% endif %}>{{ section.name }}</option>{% endfor %}
+    </select>
+  {% endif %}
+</span>

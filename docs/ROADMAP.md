@@ -117,7 +117,9 @@ Goal: keep each mix as a crate, track by track, to check before practising and t
 - [x] Crates page, and a crate that opens for reading: tracks in order, with notes between them ([ADR-018](DECISIONS.md#adr-018-saved-crates-keep-mixing-notes-against-pairs-of-tracks)) (2026-12-24).
 - [x] Editing: name, crate note, notes between tracks, reordering, removing, and a search to add tracks (2026-12-24).
 - [x] Adding a track to a crate from the library, record and track pages (2026-12-24).
-- [ ] The first real mix entered and practised from.
+- [x] The first real mix entered (2026-12-25).
+- [x] Named sections in either type, such as openers and closers ([ADR-020](DECISIONS.md#adr-020-crate-sections-share-one-running-order)) (2026-12-25).
+- [x] Mix and set types, a crate count on each record in the library, and clearer notes between tracks ([ADR-019](DECISIONS.md#adr-019-a-saved-crate-is-a-mix-or-a-set)) (2026-12-25).
 
 ## Part 1 stretch / future ideas (not committed)
 

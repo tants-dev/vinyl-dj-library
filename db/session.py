@@ -61,6 +61,24 @@ def _add_deck_live(conn) -> None:
     )
 
 
+def _add_crate_kind(conn) -> None:
+    """Add SavedCrate.kind. Every crate made before it was an ordered mix."""
+    columns = _table_columns(conn, "savedcrate")
+    if not columns or "kind" in columns:
+        return
+    conn.execute(
+        text("ALTER TABLE savedcrate ADD COLUMN kind VARCHAR NOT NULL DEFAULT 'mix'")
+    )
+
+
+def _add_crate_track_section(conn) -> None:
+    """Add SavedCrateTrack.section_id. No crate had sections before it."""
+    columns = _table_columns(conn, "savedcratetrack")
+    if not columns or "section_id" in columns:
+        return
+    conn.execute(text("ALTER TABLE savedcratetrack ADD COLUMN section_id INTEGER"))
+
+
 def _repair_key_notation(conn) -> None:
     """Rewrite stored keys into canonical notation with a matching Camelot code.
 
@@ -103,6 +121,8 @@ def _migrate() -> None:
         _migrate_bpm_key_sources(conn)
         _add_release_date_added(conn)
         _add_deck_live(conn)
+        _add_crate_kind(conn)
+        _add_crate_track_section(conn)
         _repair_key_notation(conn)
 
 

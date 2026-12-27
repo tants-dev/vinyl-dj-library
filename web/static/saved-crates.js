@@ -18,6 +18,21 @@
     }
   });
 
+  // A renamed section keeps its new name wherever it can be picked.
+  document.body.addEventListener("input", function (event) {
+    var id = event.target.dataset.sectionName;
+    var name = event.target.value.trim();
+    if (!id || !name) return;
+    document.querySelectorAll('.set-actions option[value="' + id + '"], #add-to option[value="' + id + '"]')
+      .forEach(function (option) { option.textContent = name; });
+  });
+
+  // Adding a track may put its record in one more crate.
+  document.body.addEventListener("crates", function (event) {
+    var label = document.querySelector('[data-crates-for="' + event.detail.release + '"]');
+    if (label) label.textContent = event.detail.label;
+  });
+
   // htmx puts focus back on a moved track's button by its id. A removed
   // track's button is gone, so go to the one that took its place.
   var removed = -1;

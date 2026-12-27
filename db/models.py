@@ -111,7 +111,7 @@ class DeckSlot(SQLModel, table=True):
 
 
 class SavedCrate(SQLModel, table=True):
-    """A named list of tracks in playing order, kept for one mix.
+    """A named list of tracks, kept for one mix or to take to a set.
 
     "Saved" sets it apart from the library's own crate view
     (api/routes/crate.py). On screen it's just a crate.
@@ -119,8 +119,22 @@ class SavedCrate(SQLModel, table=True):
 
     id: Optional[int] = Field(default=None, primary_key=True)
     name: str
+    kind: str = Field(
+        default="mix",
+        description="'mix': played in order, with notes between tracks. 'set': "
+        "played in any order. A set keeps the order and notes it had as a mix.",
+    )
     note: Optional[str] = None
     created_at: str
+
+
+class SavedCrateSection(SQLModel, table=True):
+    """A named part of a saved crate, such as its openers."""
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    crate_id: int = Field(foreign_key="savedcrate.id", index=True)
+    name: str
+    position: int
 
 
 class SavedCrateTrack(SQLModel, table=True):
@@ -128,7 +142,14 @@ class SavedCrateTrack(SQLModel, table=True):
 
     crate_id: int = Field(foreign_key="savedcrate.id", primary_key=True)
     track_id: int = Field(foreign_key="track.id", primary_key=True)
-    position: int = Field(description="From 1, with no gaps")
+    position: int = Field(
+        description="From 1, with no gaps, running on through the sections"
+    )
+    section_id: Optional[int] = Field(
+        default=None,
+        foreign_key="savedcratesection.id",
+        description="None is no section; those tracks come last",
+    )
 
 
 class SavedCrateNote(SQLModel, table=True):

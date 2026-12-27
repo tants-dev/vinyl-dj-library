@@ -17,6 +17,7 @@ from sqlmodel import Session, select
 from db.models import Release, Track
 from db.session import get_session
 from api.routes.decks import split_position
+from api.routes.saved_crates import crates_by_release, crates_label
 from api.routes.search import _sort_order, parse_filters
 
 router = APIRouter()
@@ -186,8 +187,13 @@ def crate_context(session: Session, filters: dict) -> dict:
         or filters["bpm_min"] is not None
         or filters["bpm_max"] is not None
     )
+    saved_in = crates_by_release(session)
     return {
-        "records": [r for r in found if _picked(r["release"], filters)],
+        "records": [
+            {**r, "crates": crates_label(saved_in.get(r["release"].id, 0))}
+            for r in found
+            if _picked(r["release"], filters)
+        ],
         "options": _options(found, filters),
         "filters": filters,
         # Whether matching tracks are worth pointing out: with no text or BPM

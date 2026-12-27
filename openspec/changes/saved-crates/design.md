@@ -66,6 +66,26 @@ A small button opens one shared dialog in `base.html`, filled when opened with t
 
 Notes are plain text. Jinja's built-in `urlize` filter escapes the crate's note first and then links the web addresses in it, so a note can't add markup to the page. Notes between tracks are escaped and not linked.
 
+### 8. A set is a mix shown differently
+
+`savedcrate.kind` is `mix` or `set`, added by an idempotent migration that makes existing crates mixes. Order and notes are stored the same way for both. A set leaves them out and sorts by BPM when drawn, so changing type loses nothing.
+
+### 9. Notes between tracks have their own colour
+
+In the first version they were the same colour and nearly the same size as the tracks, and didn't stand out. They now sit in a blue panel under the track titles. It is a second colour alongside the accent, so it is used for these notes and nothing else.
+
+### 10. The library's crate count is sent with the crate
+
+It is worked out by one query when the crate is drawn. Adding a track returns the record's new count in the response headers, so the page updates without reloading the crate.
+
+### 11. Sections sit on top of one running order
+
+`savedcratesection` holds each section's name and place, and `savedcratetrack.section_id` says which a track is in. Track positions still run from 1 through the whole crate, and are rewritten whenever a track or section moves. So notes, numbering and neighbours work as before, without knowing about sections.
+
+Tracks in no section come last, because that is where a track added from the library lands.
+
+*Alternative:* number tracks within each section. Rejected: finding the next track would then differ at each boundary, which is where notes would break.
+
 ## Risks / Trade-offs
 
 - [Two sessions editing the same files] → Build this in a separate git worktree, branched after `crate-view` section 4 is committed. The worktree gets its own `vinyl_library.db`; copy one in, don't share it.

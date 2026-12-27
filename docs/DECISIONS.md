@@ -241,3 +241,27 @@ Every stored BPM/key value keeps a `source` field (`beatport` / `getsongbpm` / `
 **Why:** The crate is something to read before practising and to look back on, so it stays a plain list. A note such as "hard swap in the breakdowns" describes two tracks together, and means nothing next to either one alone. Keeping it on a place in the list, or on the first track, would attach it to the wrong mix as soon as the order changed. Allowing a track twice would make "the note from A into B" ambiguous, for something rare in a vinyl mix.
 
 **Implications:** Notes for separated pairs stay in the database unseen, and return if the pair does. They go when the crate is deleted. Crates show current library details, not copies, so a corrected BPM appears in old crates too. This relies on the Discogs sync never deleting tracks: if that changes, records sold since would vanish from old crates, so whoever changes it must handle that first. In code these are "saved crates", because `crate` already means the library view (ADR-016); on screen they are just Crates.
+
+---
+
+## ADR-019: A saved crate is a mix or a set
+
+**Status:** Accepted (2026-12-25). Extends ADR-018.
+
+**Decision:** Each saved crate has a type, in a `kind` column on `savedcrate`. A mix is played in order, with numbers, ordering controls and notes between tracks. A set is played in any order: it is listed by BPM, unknown ones last, with none of those. Both are stored the same way, so changing type and back keeps the order and notes. Crates made before this are mixes.
+
+**Why:** Not every crate is a planned recording. Some are a selection to take out and choose from on the night, where a fixed order and gaps for mixing notes are clutter. BPM order is what helps find the next record.
+
+**Implications:** A set's stored order is still the order tracks were added, though it is never shown. Notes between tracks also gained their own colour, blue, because in use they blended in with the track names. It means only that, as yellow means only live, selected or current page.
+
+---
+
+## ADR-020: Crate sections share one running order
+
+**Status:** Accepted (2026-12-25). Extends ADR-018 and ADR-019.
+
+**Decision:** A saved crate, of either type, can be split into named sections. Sections are rows in `savedcratesection`, and each track points to one or to none. Track positions still run in one unbroken sequence through the whole crate. Names are free text for each crate, with Openers, Middle Bridge, Core, Drivers and Closers offered as a one-press start.
+
+**Why:** A mix is planned in parts, but played as one. Keeping a single order means numbering, neighbours and the notes between them carry on across a boundary without special handling. The names describe one way of building a mix, so they're a suggestion, not a fixed list.
+
+**Implications:** Any change to tracks or sections must go through `_store()` in `api/routes/saved_crates.py`, which keeps positions in section order. Tracks in no section always come last. Removing a section moves its tracks there and never takes them out of the crate.

@@ -15,6 +15,9 @@
   /* Means one thing: the live deck, the current selection or the current
      page. Never an ordinary button, link or value. */
   --lamp: #ffd166;
+  /* Your own words about how two tracks mix. Nothing else. */
+  --note: #9fcdf0;
+  --note-bg: #1b2a36;
   --error: #f0a39b;
   --recording: #c23b40;
 
@@ -242,6 +245,7 @@ kbd { display: inline-block; min-width: 1.4rem; padding: 0 0.4rem; text-align: c
 .about a { text-decoration: none; }
 .about a:hover { text-decoration: underline; }
 .about p { margin: 0.1rem 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.about-crates:not(:empty)::before { content: ", "; }
 .about .about-small { color: var(--soft); font-size: var(--text-s); }
 
 .tracklists { min-height: 0; }
@@ -487,6 +491,7 @@ a.result-meta:hover .track-title, a.result-row:hover .track-title { text-decorat
 .crate-list strong { flex: 1; min-width: 0; color: var(--text); font-size: var(--text-l); font-weight: 600; overflow-wrap: anywhere; }
 .crate-list a:hover strong { text-decoration: underline; }
 .crate-list span { white-space: nowrap; }
+.crate-list span:nth-last-child(2) { min-width: 5rem; text-align: right; }
 .crate-list span:last-child { min-width: 6.5rem; text-align: right; }
 
 .crate-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
@@ -511,14 +516,27 @@ textarea { display: block; width: 100%; padding: 0.4rem 0.7rem; line-height: 1.3
 .set-bpm { flex: none; min-width: 3.6rem; font-size: var(--bpm-row); font-weight: 700; line-height: 1.05; text-align: right; }
 .set-key { flex: none; min-width: 3rem; font-size: 1.3rem; font-weight: 600; }
 .set-missing { color: var(--dim); font-size: 1.3rem; font-weight: 400; }
-/* In line with the track names, on a rule that ties the two together. */
-p.set-note { margin: 0.1rem 0 0.1rem 4.3rem; padding: 0.35rem 0 0.35rem 1.7rem; border-left: 2px solid var(--line-strong); font-size: 1.1rem; white-space: pre-line; overflow-wrap: anywhere; }
-textarea.set-note { width: auto; min-width: calc(100% - 6rem); margin: 0.1rem 0 0.1rem 6rem; }
+/* Not another track: its own colour and panel, set in as far as the titles. */
+p.set-note { width: fit-content; max-width: calc(100% - 10.8rem); margin: 0.35rem 0 0.35rem 10.8rem; padding: 0.45rem 0.9rem; background: var(--note-bg); border-left: 3px solid var(--note); border-radius: 0 var(--radius) var(--radius) 0; color: var(--note); font-size: 1rem; white-space: pre-line; overflow-wrap: anywhere; }
+textarea.set-note { width: auto; min-width: calc(100% - 10.8rem); margin: 0.1rem 0 0.1rem 10.8rem; color: var(--note); }
 .set-actions { display: flex; flex: none; gap: 0.3rem; }
-.set-actions button[id] { width: var(--control); padding: 0; }
+.set-actions button { width: var(--control); padding: 0; }
+.set-actions select { width: 9.75rem; }
+
+.section-heading { display: flex; align-items: center; gap: 0.75rem; margin: 2rem 0 0; padding-bottom: 0.5rem; border-bottom: 1px solid var(--line-strong); }
+h2.section-heading { align-items: baseline; font-size: 1.45rem; font-weight: 700; }
+h2.section-heading small { color: var(--soft); font-size: var(--text-m); font-weight: 400; }
+.section-heading input { flex: 1; min-width: 0; font-size: 1.2rem; font-weight: 700; }
+.section-heading + .set { margin-top: 0.6rem; }
+.section-empty { margin: 0.75rem 0 0; color: var(--soft); }
+.section-empty + .set { margin: 0; }
+.section-starter { margin-top: 1.25rem; }
+.section-add, .crate-find { display: flex; gap: 0.5rem; }
+.section-add { margin-top: 1.75rem; }
+.section-add input, .crate-find input { flex: 1; min-width: 0; }
 .set-actions [aria-disabled="true"] { opacity: 0.35; cursor: default; }
 
-.crate-add { margin-top: 1.75rem; }
+.crate-add { margin-top: 0.75rem; }
 .crate-result { display: flex; align-items: center; gap: 1rem; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
 .crate-result .crate-name { flex: 1; }
 .crate-result-values { color: var(--soft); white-space: nowrap; }

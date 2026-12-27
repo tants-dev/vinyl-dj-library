@@ -37,7 +37,8 @@
             <h2><a href="/release/{{ r.id }}">{{ r.title }}</a></h2>
             <p>{{ r.artists }}</p>
             <p class="about-small">{{ [r.label, r.catalog_number, r.year] | select | join(", ") }}</p>
-            <p class="about-small">{{ loop.index }} of {{ loop.length }}</p>
+            {# Kept up to date by saved-crates.js as tracks are added. #}
+            <p class="about-small">{{ loop.index }} of {{ loop.length }}<span class="about-crates" data-crates-for="{{ r.id }}">{{ record.crates }}</span></p>
           </div>
         {% endfor %}
       </div>

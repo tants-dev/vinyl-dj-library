@@ -7,10 +7,12 @@ The user is learning to mix and practises one mix many times before recording it
 ## What Changes
 
 - A new Crates page lists every saved crate, newest first.
-- A crate is a named list of tracks from the library in playing order. It opens as a clean page to read from: sleeve, side and position, title, artist, BPM and key.
+- A crate is a named list of tracks from the library: a mix, in playing order, or a set, in any order and listed by BPM. It opens as a clean page to read from: sleeve, side and position, title, artist, BPM and key.
 - Crates can be created, renamed and deleted. Tracks can be added, removed and reordered.
 - An optional note can be written between two neighbouring tracks, such as "hard swap in the breakdowns". It belongs to that pair in that order, so it only shows while the second track comes straight after the first.
+- Either type can be split into named sections, such as openers and closers.
 - An optional note can be written for the whole crate.
+- The library shows how many crates each record is in.
 - Tracks can be added from a search on the crate itself, and from the library and record pages.
 
 **Out of scope:** a log of practice runs, older versions of a crate, duplicating a crate, recording the pitch used, anything tied to the decks, suggested orders or key matching, and tracks that aren't in the library.

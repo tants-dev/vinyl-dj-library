@@ -120,10 +120,16 @@ deck_slot
 saved_crate
   id (PK)
   name, note, created_at
+  kind             -- 'mix' (in order, with notes) or 'set' (any order, by BPM)
 
 saved_crate_track
   crate_id, track_id (PK together)
-  position         -- from 1, no gaps
+  position         -- from 1, no gaps, running on through the sections
+  section_id       -- null is no section; those tracks come last
+
+saved_crate_section
+  id (PK)
+  crate_id, name, position
 
 saved_crate_note
   crate_id, from_track_id, to_track_id (PK together)
@@ -157,12 +163,12 @@ Schema changes to a live database go through the hand-written, idempotent migrat
 - **Crate**: the library shows one sleeve at the front with its tracks, BPMs and keys beside it, and the edges of the next records behind ([ADR-016](DECISIONS.md#adr-016-the-library-is-a-crate-sent-whole-and-flipped-in-the-browser)). Worked by keyboard: arrows flip and select, `1` and `2` load a deck, `/` searches.
 - Release detail view: full tracklist with per-track BPM/key and where each came from, with inline edit fields that stay hidden until asked for.
 - One navigation bar on every page with the current page marked. Sync, enrich, quit and the library status sit in its menu; open conflicts are linked from the library.
-- Dark booth look: neutral surfaces, text at 4.5:1 or better, and one yellow accent that only ever means the live deck, the selection or the current page.
+- Dark booth look: neutral surfaces, text at 4.5:1 or better, and one yellow accent that only ever means the live deck, the selection or the current page. Notes between tracks in a saved mix are the one use of blue.
 - Filters: search text, BPM range, and pick lists for genre, artist and year that take several ticks and narrow each other. They survive going to a record and back, along with the record at the front.
 - Sort by recently added (the default), artist, or release date. Recently added leads because "what have I bought lately" is the question asked standing at the shelf; it needs `date_added`, which only the Discogs collection listing carries.
 - **Decks strip**: both decks along the bottom of the crate, one marked live, with the pitch the other needs to match it. Every track shows its own figure, dimmed beyond 8% ([ADR-017](DECISIONS.md#adr-017-one-deck-is-live-and-pitch-is-shown-against-it)).
 - **Decks view**: two decks side by side with the BPM difference and the pitch percentage each needs to match the other. Styled as stylised 1210s either side of a mixer strip — recognisable at a glance, but not skeuomorphic: no spinning platter, no drawn tonearm, because what matters in a dark room is big flat numbers. Each deck links through to its track page so the edit form stays one click away.
-- **Saved crates**: the tracks of a mix in playing order, to read before practising or look back on, with notes between neighbouring tracks ([ADR-018](DECISIONS.md#adr-018-saved-crates-keep-mixing-notes-against-pairs-of-tracks)). Plain to read; controls appear only on Edit.
+- **Saved crates**: the tracks of a mix in playing order, to read before practising or look back on, with notes between neighbouring tracks ([ADR-018](DECISIONS.md#adr-018-saved-crates-keep-mixing-notes-against-pairs-of-tracks)). Plain to read; controls appear only on Edit. A crate can instead be a set, listed by BPM with no order or notes between ([ADR-019](DECISIONS.md#adr-019-a-saved-crate-is-a-mix-or-a-set)). Either can be split into named sections ([ADR-020](DECISIONS.md#adr-020-crate-sections-share-one-running-order)). The library shows how many crates each record is in.
 - Designed to be legible at a glance on a tablet propped up near turntables — large type for BPM/key, minimal clicking.
 
 ## Tech stack

@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Lets the user keep the tracks of a mix in playing order, with notes on how they blend, to check before practising and to look back on later.
+Lets the user keep the tracks of a mix in playing order, with notes on how they blend, or a looser selection to take to a set, to check beforehand and to look back on later.
 
 ## ADDED Requirements
 
 ### Requirement: List of crates
-The Crates page SHALL list every saved crate, most recently created first, with its name, number of tracks and the date it was created. The main navigation SHALL link to it from every page.
+The Crates page SHALL list every saved crate, most recently created first, with its name, type, number of tracks and the date it was created. The main navigation SHALL link to it from every page.
 
 #### Scenario: Several crates
 - **WHEN** the user opens the Crates page with two saved crates
@@ -36,7 +36,7 @@ The user SHALL be able to delete a crate after confirming. Its track list and no
 - **THEN** it is gone from the Crates page and its tracks are still in the library with their BPM and key
 
 ### Requirement: Crate opens ready to read
-A crate SHALL open showing its tracks in order, numbered, each with its sleeve, position on the record, title, artist, BPM and key. Controls that change the crate SHALL stay hidden until the user chooses to edit.
+A crate SHALL open showing its tracks, each with its sleeve, position on the record, title, artist, BPM and key. Controls that change the crate SHALL stay hidden until the user chooses to edit.
 
 #### Scenario: Checking a crate before practising
 - **WHEN** the user opens a crate with three tracks
@@ -45,6 +45,58 @@ A crate SHALL open showing its tracks in order, numbered, each with its sleeve, 
 #### Scenario: Track without a BPM or key
 - **WHEN** a track in the crate has no BPM or key
 - **THEN** the track is still listed, with the missing value shown as blank or a dash
+
+### Requirement: Mix or set
+Each crate SHALL be either a mix, played in order, or a set, played in any order. The user SHALL choose when creating it, with mix as the default, and SHALL be able to change it later without losing the order or notes.
+
+#### Scenario: A set
+- **WHEN** the user opens a set
+- **THEN** its tracks are listed by BPM, lowest first and unknown last, without numbers, ordering controls or notes between tracks
+
+#### Scenario: A mix
+- **WHEN** the user opens a mix
+- **THEN** its tracks are numbered in playing order, with the notes between them
+
+#### Scenario: Changing type and back
+- **WHEN** the user changes a mix to a set and then back to a mix
+- **THEN** its order and notes are as they were
+
+### Requirement: Sections
+The user SHALL be able to split a mix or a set into named sections, and to rename, reorder and remove them. Reordering a section SHALL move its tracks with it. Removing one SHALL keep its tracks in the crate. A crate without sections SHALL show no headings.
+
+#### Scenario: Reading a crate with sections
+- **WHEN** a crate has sections and is opened for reading
+- **THEN** each section with tracks shows as a heading over them, and tracks in no section come last under their own heading
+
+#### Scenario: The usual sections at once
+- **WHEN** a crate has no sections and is being edited
+- **THEN** Openers, Middle Bridge, Core, Drivers and Closers can be added in one step
+
+#### Scenario: Removing a section
+- **WHEN** the user removes a section holding two tracks
+- **THEN** both tracks stay in the crate, in no section
+
+### Requirement: Tracks in sections
+While editing, the user SHALL be able to put a track in any section, and to choose which section newly found tracks are added to. In a mix, numbering and notes between tracks SHALL run on from one section to the next. In a set, each section SHALL be listed by BPM.
+
+#### Scenario: Moving past the end of a section
+- **WHEN** the user moves the last track of a section later in a mix
+- **THEN** it becomes the first track of the next section
+
+#### Scenario: Note across a boundary
+- **WHEN** the last track of one section and the first of the next have a note
+- **THEN** the note shows after the first of the two
+
+### Requirement: Crate count in the library
+The library SHALL show how many crates the front record is in, counting a crate once however many of the record's tracks it holds. The count SHALL update when a track is added from the library.
+
+#### Scenario: Record in two crates
+- **WHEN** tracks from the front record are in two crates
+- **THEN** the record's details say it is in 2 crates
+
+#### Scenario: Record in no crates
+- **WHEN** no track from the front record is in a crate
+- **THEN** no count is shown
 
 ### Requirement: Crate uses current library details
 A crate SHALL show each track's current details from the library, not a copy from when it was added.
@@ -72,7 +124,7 @@ A crate SHALL hold each track at most once. The same track SHALL be allowed in a
 - **THEN** the crate is unchanged and a message says the track is already in it
 
 ### Requirement: Remove and reorder tracks
-The user SHALL be able to remove a track and move a track earlier or later, using the mouse or only the keyboard. The new order SHALL be saved straight away.
+The user SHALL be able to remove a track and, in a mix, move a track earlier or later, using the mouse or only the keyboard. The new order SHALL be saved straight away.
 
 #### Scenario: Moving a track
 - **WHEN** the user moves the third track one place earlier
@@ -83,7 +135,7 @@ The user SHALL be able to remove a track and move a track earlier or later, usin
 - **THEN** it can't be moved further in that direction
 
 ### Requirement: Notes between tracks
-The user SHALL be able to write a note between any two neighbouring tracks. The note SHALL belong to that pair, in that order, in that crate. Saving it blank SHALL delete it.
+The user SHALL be able to write a note between any two neighbouring tracks in a mix. It SHALL look distinct from the tracks, in colour as well as position. The note SHALL belong to that pair, in that order, in that crate. Saving it blank SHALL delete it.
 
 #### Scenario: Reading a note
 - **WHEN** a note is written between track one and track two

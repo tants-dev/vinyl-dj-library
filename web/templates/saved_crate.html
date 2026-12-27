@@ -18,6 +18,17 @@
     >
       <div class="crate-heading">
         <input type="text" name="name" value="{{ crate.name }}" aria-label="Crate name" autocomplete="off">
+        {# Redraws the tracks as well as saving. "consume" stops the form saving a
+           second time for the same change. #}
+        <select
+          name="kind"
+          aria-label="Type of crate"
+          data-crate-edit
+          hx-post="/crates/{{ crate.id }}/kind"
+          hx-trigger="change consume"
+          hx-target="#crate-tracks"
+          hx-swap="innerHTML"
+        >{% for value, label in kinds %}<option value="{{ value }}"{% if value == crate.kind %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
         <button type="submit" class="btn-primary">Done</button>
       </div>
       {% if error %}<p class="save-error" role="alert">{{ error }}</p>{% endif %}
@@ -26,7 +37,22 @@
       <div id="crate-tracks">{% include "partials/saved_crate_tracks.html" %}</div>
     </form>
 
+    <form
+      class="section-add"
+      data-crate-edit
+      hx-post="/crates/{{ crate.id }}/sections"
+      hx-include="#crate-form"
+      hx-target="#crate-tracks"
+      hx-swap="innerHTML"
+      hx-sync="#crate-form:queue all"
+      hx-on::after-request="if (event.detail.successful) this.reset()"
+    >
+      <input type="text" name="new_section" placeholder="Name a section" aria-label="Name a section" autocomplete="off">
+      <button type="submit">Add section</button>
+    </form>
+
     <div class="crate-add">
+      <div class="crate-find">
       <input
         type="search"
         name="q"
@@ -38,6 +64,8 @@
         hx-trigger="input changed delay:200ms, search"
         hx-sync="this:replace"
       >
+      {% include "partials/saved_crate_add_to.html" %}
+      </div>
       <div id="crate-search-results"></div>
     </div>
 
@@ -54,7 +82,7 @@
       <h1>{{ crate.name }}</h1>
       <a href="/crates/{{ crate.id }}?edit=1" class="btn">Edit</a>
     </div>
-    <p class="crate-facts">{{ rows | length }} track{{ "s" if rows | length != 1 }}, started {{ created }}</p>
+    <p class="crate-facts">{{ "Set, listed by BPM" if crate.kind == "set" else "Mix" }}, {{ count }} track{{ "s" if count != 1 }}, started {{ created }}</p>
     {# urlize escapes the note before linking the addresses in it. #}
     {% if crate.note %}<p class="crate-note">{{ crate.note | urlize(target="_blank") }}</p>{% endif %}
 
