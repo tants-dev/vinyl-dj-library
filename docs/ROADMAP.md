@@ -123,6 +123,12 @@ Goal: keep each mix as a crate, track by track, to check before practising and t
 
 ## Part 1 stretch / future ideas (not committed)
 
+- **Energy and feel for saved crates, in FNCTN's language** (raised 2026-12-31). Give tracks the stars (energy 1–5) and Feel tags already defined in the FNCTN system (`~/src/digital-dj-library`: `docs/fnctn/ratings.md` and `data/vocabulary.yaml`), and draw a mix as an energy line in its crate.
+  - **Why:** the first mix was planned by ear, as a journey: deeper house, minimal, driving tech house, a garage curveball, driving again, then a feel-good closer. The app only knows BPM and key.
+  - **Limits:** only for tracks in a saved crate, so it never means tagging the whole collection. Use FNCTN's words, don't invent any. "Closer" and "curveball" describe a place in a mix, not a track, so they stay in the crate's sections and order.
+  - **Try first, on paper:** rate the 12 tracks of the first mix. Build it only if the stars trace that journey and rating them doesn't feel like a chore.
+  - **To settle before building:** how to use FNCTN's list without copying it. The digital app's ADR-014 says the two share no code, schema or database, so this needs a decision in both projects.
+  - **Not planned:** matching vinyl to Rekordbox tracks. On 2026-12-31 only about 54 of 416 vinyl tracks were also there, 9 of them with stars, and 1 of the 12 in the mix. *Possible later step:* crates that hold digital tracks too, once there's a mix that needs both.
 - System-tray launcher or PWA manifest so it feels more like an installed app.
 - Barcode/cover-image based record recognition instead of typed search.
 - Mic-based live BPM analysis of whatever's currently playing, on the `/tap-bpm` page above the tap counter (placeholder section already there) — analyze audio captured via the browser mic instead of manual tapping.
