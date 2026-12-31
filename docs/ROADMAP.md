@@ -121,20 +121,27 @@ Goal: keep each mix as a crate, track by track, to check before practising and t
 - [x] Named sections in either type, such as openers and closers ([ADR-020](DECISIONS.md#adr-020-crate-sections-share-one-running-order)) (2026-12-25).
 - [x] Mix and set types, a crate count on each record in the library, and clearer notes between tracks ([ADR-019](DECISIONS.md#adr-019-a-saved-crate-is-a-mix-or-a-set)) (2026-12-25).
 
+## Phase 10 — Track energy
+
+Goal: choose records and plan mixes by energy, judged by ear, as the first mix was. Planned 2026-12-31 in `openspec/changes/track-energy/`; nothing is built yet. Uses the 1 to 5 star scale from the FNCTN system in `~/src/digital-dj-library`. Rating is always optional.
+
+- [ ] Rate any track from its record or track page.
+- [ ] Rate from the library crate, by mouse or with `E` then a number.
+- [ ] An Energy filter that works with BPM and the other filters.
+- [ ] Stars in saved crates, and an energy line across each mix.
+- [ ] Rate the first mix, and check the line matches the journey it was meant to be.
+
 ## Part 1 stretch / future ideas (not committed)
 
-- **Energy and feel for saved crates, in FNCTN's language** (raised 2026-12-31). Give tracks the stars (energy 1–5) and Feel tags already defined in the FNCTN system (`~/src/digital-dj-library`: `docs/fnctn/ratings.md` and `data/vocabulary.yaml`), and draw a mix as an energy line in its crate.
-  - **Why:** the first mix was planned by ear, as a journey: deeper house, minimal, driving tech house, a garage curveball, driving again, then a feel-good closer. The app only knows BPM and key.
-  - **Limits:** only for tracks in a saved crate, so it never means tagging the whole collection. Use FNCTN's words, don't invent any. "Closer" and "curveball" describe a place in a mix, not a track, so they stay in the crate's sections and order.
-  - **Try first, on paper:** rate the 12 tracks of the first mix. Build it only if the stars trace that journey and rating them doesn't feel like a chore.
-  - **To settle before building:** how to use FNCTN's list without copying it. The digital app's ADR-014 says the two share no code, schema or database, so this needs a decision in both projects.
-  - **Not planned:** matching vinyl to Rekordbox tracks. On 2026-12-31 only about 54 of 416 vinyl tracks were also there, 9 of them with stars, and 1 of the 12 in the mix. *Possible later step:* crates that hold digital tracks too, once there's a mix that needs both.
-- **Printed labels for records, with a readiness check** (raised 2026-12-31). Choose a record's tracks, see what's missing, then print a label with each one's position, title, BPM and key, from a record, a saved crate or recent additions.
-  - **Why:** in a planned mix at home the app is hardly looked at, so the useful details are better on the record itself. It also works away from the laptop, and for anyone else going through the crate.
-  - **Readiness:** the user sets what a label needs, BPM and key to start with. Each record shows what's missing ("2 keys to go"), not a percentage, then *Ready*, *Printed*, or *Reprint* once a printed detail has changed.
-  - **Limits:** only the chosen tracks count, as some records have over 30. A label can always be printed with gaps to fill in by hand. On 2026-12-31, 11 of 57 records had a BPM and key for every track, and 28 had no track with both.
-  - **Try first, by hand:** write labels for three or four records from a mix and use them for a session, to learn what gets looked at and what size reads in a dim room. Stick them on a plastic outer sleeve, not the cover.
-  - **To settle before building:** what it prints on, sheets of sticky labels or a small label printer, as that sets the size. Stars could go on too if the energy idea above is built.
+- **Printed labels for records** (raised 2026-12-31, decisions made since; to follow Phase 10). For choosing a record without opening the laptop.
+  - **On the label:** artist and title, then each track's position, title, whole-number BPM and energy stars, with a track's artist only where it differs from the heading. No key: the user doesn't choose by it, and stored keys disagreed with Rekordbox on 13 of the 18 tracks that could be compared.
+  - **Gaps:** a label shows what's missing but can always be printed, with a space for a missing BPM and empty stars to fill in by pen. On 2026-12-31, 11 of 57 records had a BPM for every track and 26 had none.
+  - **Tracks:** all of them on short records, chosen ones on long records.
+  - **Printing:** a PDF of A4 sticky labels, saved up and printed elsewhere, as there's no printer at home. Labels go only on plastic outer sleeves, never on the cover.
+  - **Try first, by hand:** labels or cards for a few records in the first mix, to learn what gets looked at and what size reads in a dim room.
+  - **Still to decide:** label size, how to pick a batch, and when a label needs reprinting.
+- **Feel tags on tracks** (left out of Phase 10). FNCTN's `Driving`, `Deep` and so on, from the digital library's list. Needs a decision in both projects on using that list, as its ADR-014 says they share no code, schema or database. "Closer" and "curveball" describe a place in a mix, not a track, so they stay in a crate's sections and order.
+- **Crates that hold digital tracks too**, once there's a mix that needs both. Matching vinyl to Rekordbox tracks isn't planned: on 2026-12-31 about 54 of 416 were in both, and 1 of the 12 in the first mix.
 - System-tray launcher or PWA manifest so it feels more like an installed app.
 - Barcode/cover-image based record recognition instead of typed search.
 - Mic-based live BPM analysis of whatever's currently playing, on the `/tap-bpm` page above the tap counter (placeholder section already there) — analyze audio captured via the browser mic instead of manual tapping.
