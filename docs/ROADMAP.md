@@ -129,6 +129,12 @@ Goal: keep each mix as a crate, track by track, to check before practising and t
   - **Try first, on paper:** rate the 12 tracks of the first mix. Build it only if the stars trace that journey and rating them doesn't feel like a chore.
   - **To settle before building:** how to use FNCTN's list without copying it. The digital app's ADR-014 says the two share no code, schema or database, so this needs a decision in both projects.
   - **Not planned:** matching vinyl to Rekordbox tracks. On 2026-12-31 only about 54 of 416 vinyl tracks were also there, 9 of them with stars, and 1 of the 12 in the mix. *Possible later step:* crates that hold digital tracks too, once there's a mix that needs both.
+- **Printed labels for records, with a readiness check** (raised 2026-12-31). Choose a record's tracks, see what's missing, then print a label with each one's position, title, BPM and key, from a record, a saved crate or recent additions.
+  - **Why:** in a planned mix at home the app is hardly looked at, so the useful details are better on the record itself. It also works away from the laptop, and for anyone else going through the crate.
+  - **Readiness:** the user sets what a label needs, BPM and key to start with. Each record shows what's missing ("2 keys to go"), not a percentage, then *Ready*, *Printed*, or *Reprint* once a printed detail has changed.
+  - **Limits:** only the chosen tracks count, as some records have over 30. A label can always be printed with gaps to fill in by hand. On 2026-12-31, 11 of 57 records had a BPM and key for every track, and 28 had no track with both.
+  - **Try first, by hand:** write labels for three or four records from a mix and use them for a session, to learn what gets looked at and what size reads in a dim room. Stick them on a plastic outer sleeve, not the cover.
+  - **To settle before building:** what it prints on, sheets of sticky labels or a small label printer, as that sets the size. Stars could go on too if the energy idea above is built.
 - System-tray launcher or PWA manifest so it feels more like an installed app.
 - Barcode/cover-image based record recognition instead of typed search.
 - Mic-based live BPM analysis of whatever's currently playing, on the `/tap-bpm` page above the tap counter (placeholder section already there) — analyze audio captured via the browser mic instead of manual tapping.
